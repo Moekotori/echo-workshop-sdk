@@ -31,7 +31,7 @@ contribution grants. Host capabilities report unavailable services on either
 surface. Theme runtimes use the same workflows and permission checks as plugins.
 
 Search returns at most 20 candidates; one runtime owns at most four searches.
-Queries are at most 512 characters; staged lyrics are at most 1 MiB per batch.
+Queries and staged lyrics have no extra Workshop character or byte quota. Search results are preserved beyond twenty candidates. Typed validation and bounded search concurrency still apply.
 Candidate pages are bounded in the host database. Complete lyrics preserve word
 timing, translations, romanization and instrumental state. New candidate apply
 updates the lyrics cache or library database/cover cache, with automatic sidecar

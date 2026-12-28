@@ -9,7 +9,7 @@
     "type": { "const": "echo-workshop-audio-plugin-profile" },
     "schemaVersion": { "const": 1 },
     "id": { "type": "string", "minLength": 3, "maxLength": 80 },
-    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "title": { "type": "string", "minLength": 1 },
     "description": { "type": "string" },
     "format": { "const": "vst3" },
     "role": { "enum": ["effect", "instrument"] },

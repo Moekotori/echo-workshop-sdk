@@ -1,6 +1,9 @@
 {
   "domain": "library",
-  "permissions": ["library:playlist-delete", "library:personal-write"],
+  "permissions": [
+    "library:playlist-delete",
+    "library:personal-write"
+  ],
   "apiVersion": 2,
   "minimumEchoVersion": "26.10.18",
   "surfaces": [
@@ -153,6 +156,141 @@
       },
       "aliases": [],
       "legacy": true
+    },
+    "library:searchTracks": {
+      "method": "echo.library.searchTracks",
+      "permission": "library:read",
+      "arguments": [
+        {
+          "name": "input",
+          "type": "EchoWorkshopSmartInput",
+          "optional": false
+        },
+        {
+          "name": "query",
+          "type": "{ page?: number; pageSize?: number }",
+          "optional": true
+        }
+      ],
+      "result": "EchoWorkshopPage<EchoWorkshopTrack>",
+      "payload": {
+        "spread": null,
+        "fields": {
+          "input": "input",
+          "query": "query"
+        }
+      },
+      "aliases": [],
+      "legacy": false,
+      "minimumEchoVersion": "26.10.21"
+    },
+    "library:getAlbum": {
+      "method": "echo.library.getAlbum",
+      "permission": "library:read",
+      "arguments": [
+        {
+          "name": "albumId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "result": "EchoWorkshopAlbumDetail | null",
+      "payload": {
+        "spread": null,
+        "fields": {
+          "albumId": "albumId"
+        }
+      },
+      "aliases": [],
+      "legacy": false,
+      "minimumEchoVersion": "26.11.10"
+    },
+    "library:getAlbumForTrack": {
+      "method": "echo.library.getAlbumForTrack",
+      "permission": "library:read",
+      "arguments": [
+        {
+          "name": "trackId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "result": "EchoWorkshopAlbum | null",
+      "payload": {
+        "spread": null,
+        "fields": {
+          "trackId": "trackId"
+        }
+      },
+      "aliases": [],
+      "legacy": false,
+      "minimumEchoVersion": "26.11.10"
+    },
+    "library:getArtist": {
+      "method": "echo.library.getArtist",
+      "permission": "library:read",
+      "arguments": [
+        {
+          "name": "artistId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "result": "EchoWorkshopArtist | null",
+      "payload": {
+        "spread": null,
+        "fields": {
+          "artistId": "artistId"
+        }
+      },
+      "aliases": [],
+      "legacy": false,
+      "minimumEchoVersion": "26.11.10"
+    },
+    "library:getGenre": {
+      "method": "echo.library.getGenre",
+      "permission": "library:read",
+      "arguments": [
+        {
+          "name": "genreKey",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "query",
+          "type": "EchoWorkshopPageQuery",
+          "optional": true
+        }
+      ],
+      "result": "EchoWorkshopGenre | null",
+      "payload": {
+        "spread": "query",
+        "fields": {
+          "genreKey": "genreKey"
+        }
+      },
+      "aliases": [],
+      "legacy": false,
+      "minimumEchoVersion": "26.11.10"
+    },
+    "library:getAlbumFocusFacets": {
+      "method": "echo.library.getAlbumFocusFacets",
+      "permission": "library:read",
+      "arguments": [
+        {
+          "name": "query",
+          "type": "EchoWorkshopPageQuery",
+          "optional": true
+        }
+      ],
+      "result": "EchoWorkshopAlbumFocusFacets",
+      "payload": {
+        "spread": "query",
+        "fields": {}
+      },
+      "aliases": [],
+      "legacy": false,
+      "minimumEchoVersion": "26.11.10"
     },
     "library:getAlbums": {
       "method": "echo.library.getAlbums",
@@ -975,62 +1113,6 @@
           "tagId": "tagId",
           "page": "page"
         }
-      },
-      "aliases": [],
-      "legacy": false
-    },
-    "library:listenLater:list": {
-      "method": "echo.library.listenLater.list",
-      "permission": "library:read",
-      "arguments": [
-        {
-          "name": "query",
-          "type": "{ page?: number; search?: string; completed?: boolean }",
-          "optional": true
-        }
-      ],
-      "result": "EchoWorkshopPage<EchoWorkshopListenLaterEntry>",
-      "payload": {
-        "spread": "query",
-        "fields": {}
-      },
-      "aliases": [],
-      "legacy": false
-    },
-    "library:listenLater:get": {
-      "method": "echo.library.listenLater.get",
-      "permission": "library:read",
-      "arguments": [
-        {
-          "name": "albumId",
-          "type": "string",
-          "optional": false
-        }
-      ],
-      "result": "EchoWorkshopListenLaterEntry | null",
-      "payload": {
-        "spread": null,
-        "fields": {
-          "albumId": "albumId"
-        }
-      },
-      "aliases": [],
-      "legacy": false
-    },
-    "library:listenLater:change": {
-      "method": "echo.library.listenLater.change",
-      "permission": "library:personal-write",
-      "arguments": [
-        {
-          "name": "change",
-          "type": "{ albumId: string; action: 'add' | 'remove' | 'complete' | 'reset' }",
-          "optional": false
-        }
-      ],
-      "result": "null",
-      "payload": {
-        "spread": "change",
-        "fields": {}
       },
       "aliases": [],
       "legacy": false

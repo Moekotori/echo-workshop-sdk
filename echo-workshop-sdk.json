@@ -1,6 +1,6 @@
 {
   "sdkVersion": 1,
-  "packageVersion": "1.21.0",
+  "packageVersion": "1.26.0",
   "manifest": {
     "type": "echo-workshop-item",
     "schemaVersions": [1],
@@ -23,6 +23,7 @@
     "currentApiVersion": 2,
     "declarationFile": "echo-workshop-plugin.d.ts",
     "contractFile": "contracts/plugin-api.json",
+    "desktopWidgets": { "contractFile": "contracts/desktop-widgets.json", "minimumEchoVersion": "26.11.10" },
     "capabilityCatalog": "contracts/capability-catalog.json",
     "libraryDomain": { "contractFile": "contracts/library.json", "declarationFile": "echo-workshop-library.d.ts", "minimumEchoVersion": "26.10.18" },
     "trustedRuntime": {
@@ -57,7 +58,7 @@
     "unifiedSdkMinEchoVersion": "26.10.18",
     "clientScript": "__bridge__.js",
     "runtimePresentations": ["shell", "lyrics-view", "lyrics-background"],
-    "optionalRuntimeCapabilities": ["sources:direct", "bridge:control", "audio:output-read", "audio:output-write", "presence:control", "extensions:read", "extensions:launch", "audio:dsp-read", "audio:dsp-write", "media-session:control", "companion:control", "sleep-timer:control", "home:read", "home:control", "lyrics:search", "lyrics:write"],
+    "optionalRuntimeCapabilities": ["sources:direct", "bridge:control", "audio:output-read", "audio:output-write", "presence:control", "extensions:read", "extensions:launch", "audio:dsp-read", "audio:dsp-write", "audio:dsp-graph-write", "media-session:control", "companion:control", "widgets:control", "sleep-timer:control", "home:read", "home:control", "lyrics:search", "lyrics:write"],
     "presets": ["colors", "skin", "stylesheet", "runtime"],
     "stylesheetMinEchoVersion": "26.8.20",
     "partsContract": "contracts/theme-parts.json",
@@ -79,8 +80,8 @@
     "schemaVersion": 1,
     "minimumEchoVersion": "26.9.1",
     "declarationFile": "echo-workshop-animation-library.d.ts",
-    "maximumAnimations": 64,
-    "maximumKeyframesPerAnimation": 8,
+    "maximumAnimations": null,
+    "maximumKeyframesPerAnimation": null,
     "properties": ["opacity", "translateX", "translateY", "translateZ", "scale", "rotateXDeg", "rotateYDeg", "rotateDeg", "skewXDeg", "skewYDeg", "clipProgress"],
     "triggers": ["scene-enter", "track-change", "line-change", "ambient"],
     "origins": ["center", "top", "right", "bottom", "left", "top-left", "top-right", "bottom-right", "bottom-left"],

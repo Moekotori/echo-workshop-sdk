@@ -18,10 +18,10 @@
       "owner": "Host lyrics service and Library candidate database/cache",
       "minimumEchoVersion": "26.10.18",
       "limits": {
-        "candidatesPerSearch": 20,
+        "candidatesPerSearch": null,
         "concurrentSearchesPerRuntime": 4,
-        "queryCharacters": 512,
-        "workshopLyricsBytesPerRuntime": 1048576
+        "queryCharacters": null,
+        "workshopLyricsBytesPerRuntime": null
       }
     },
     "controls": {
@@ -36,6 +36,365 @@
     }
   },
   "actions": {
+    "audio:dsp:getGraph": {
+      "method": "echo.audio.dsp.getGraph",
+      "permission": "audio:dsp-read",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "contract": "contracts/controls.json",
+      "minimumEchoVersion": "26.11.10"
+    },
+    "audio:dsp:applyGraph": {
+      "method": "echo.audio.dsp.applyGraph",
+      "permission": "audio:dsp-graph-write",
+      "requiredPermissions": [
+        "audio:dsp-read"
+      ],
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "contract": "contracts/controls.json",
+      "minimumEchoVersion": "26.11.10"
+    },
+    "audio:dsp:listModules": {
+      "method": "echo.audio.dsp.listModules",
+      "permission": "audio:dsp-read",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "contract": "contracts/controls.json",
+      "minimumEchoVersion": "26.11.10"
+    },
+    "library:getAlbum": {
+      "method": "echo.library.getAlbum",
+      "permission": "library:read",
+      "domain": "library",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "contract": "contracts/library.json",
+      "minimumEchoVersion": "26.11.10",
+      "result": "EchoWorkshopAlbumDetail | null",
+      "arguments": [
+        {
+          "name": "albumId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "aliases": []
+    },
+    "library:getAlbumForTrack": {
+      "method": "echo.library.getAlbumForTrack",
+      "permission": "library:read",
+      "domain": "library",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "contract": "contracts/library.json",
+      "minimumEchoVersion": "26.11.10",
+      "result": "EchoWorkshopAlbum | null",
+      "arguments": [
+        {
+          "name": "trackId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "aliases": []
+    },
+    "library:getArtist": {
+      "method": "echo.library.getArtist",
+      "permission": "library:read",
+      "domain": "library",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "contract": "contracts/library.json",
+      "minimumEchoVersion": "26.11.10",
+      "result": "EchoWorkshopArtist | null",
+      "arguments": [
+        {
+          "name": "artistId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "aliases": []
+    },
+    "library:getGenre": {
+      "method": "echo.library.getGenre",
+      "permission": "library:read",
+      "domain": "library",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "contract": "contracts/library.json",
+      "minimumEchoVersion": "26.11.10",
+      "result": "EchoWorkshopGenre | null",
+      "arguments": [
+        {
+          "name": "genreKey",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "query",
+          "type": "EchoWorkshopPageQuery",
+          "optional": true
+        }
+      ],
+      "aliases": []
+    },
+    "library:getAlbumFocusFacets": {
+      "method": "echo.library.getAlbumFocusFacets",
+      "permission": "library:read",
+      "domain": "library",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "contract": "contracts/library.json",
+      "minimumEchoVersion": "26.11.10",
+      "result": "EchoWorkshopAlbumFocusFacets",
+      "arguments": [
+        {
+          "name": "query",
+          "type": "EchoWorkshopPageQuery",
+          "optional": true
+        }
+      ],
+      "aliases": []
+    },
+    "companion:getDesktopWidgets": {
+      "method": "echo.companion.desktopWidgets.getState",
+      "permission": "widgets:control",
+      "domain": "companion",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "contract": "contracts/controls.json",
+      "minimumEchoVersion": "26.11.10"
+    },
+    "companion:updateDesktopWidgets": {
+      "method": "echo.companion.desktopWidgets.updateSettings",
+      "permission": "widgets:control",
+      "domain": "companion",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "contract": "contracts/controls.json",
+      "minimumEchoVersion": "26.11.10"
+    },
+    "storage:file:get": {
+      "method": "echo.storage.files.get",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:file:set": {
+      "method": "echo.storage.files.set",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:file:remove": {
+      "method": "echo.storage.files.remove",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:file:records:get": {
+      "method": "echo.storage.files.records.get",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:file:records:set": {
+      "method": "echo.storage.files.records.set",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:file:records:list": {
+      "method": "echo.storage.files.records.list",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:file:records:remove": {
+      "method": "echo.storage.files.records.remove",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:file:cache:get": {
+      "method": "echo.storage.files.cache.get",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:file:cache:set": {
+      "method": "echo.storage.files.cache.set",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:file:cache:remove": {
+      "method": "echo.storage.files.cache.remove",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:file:locations:get": {
+      "method": "echo.storage.files.locations.get",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:file:locations:choose": {
+      "method": "echo.storage.files.locations.choose",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:records:get": {
+      "method": "echo.storage.records.get",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:records:list": {
+      "method": "echo.storage.records.list",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:records:set": {
+      "method": "echo.storage.records.set",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:records:remove": {
+      "method": "echo.storage.records.remove",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:cache:get": {
+      "method": "echo.storage.cache.get",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:cache:set": {
+      "method": "echo.storage.cache.set",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:cache:remove": {
+      "method": "echo.storage.cache.remove",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "library:searchTracks": {
+      "method": "echo.library.searchTracks",
+      "permission": "library:read",
+      "domain": "library",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "contract": "contracts/library.json",
+      "minimumEchoVersion": "26.10.21",
+      "result": "EchoWorkshopPage<EchoWorkshopTrack>",
+      "arguments": [
+        {
+          "name": "input",
+          "type": "EchoWorkshopSmartInput",
+          "optional": false
+        },
+        {
+          "name": "query",
+          "type": "{ page?: number; pageSize?: number }",
+          "optional": true
+        }
+      ],
+      "aliases": []
+    },
     "lyrics:providers:list": {
       "method": "echo.lyrics.providers.list",
       "permission": "lyrics:read",
@@ -827,66 +1186,6 @@
       ],
       "aliases": []
     },
-    "library:listenLater:list": {
-      "method": "echo.library.listenLater.list",
-      "permission": "library:read",
-      "domain": "library",
-      "surfaces": [
-        "plugin",
-        "theme"
-      ],
-      "contract": "contracts/library.json",
-      "minimumEchoVersion": "26.10.18",
-      "result": "EchoWorkshopPage<EchoWorkshopListenLaterEntry>",
-      "arguments": [
-        {
-          "name": "query",
-          "type": "{ page?: number; search?: string; completed?: boolean }",
-          "optional": true
-        }
-      ],
-      "aliases": []
-    },
-    "library:listenLater:get": {
-      "method": "echo.library.listenLater.get",
-      "permission": "library:read",
-      "domain": "library",
-      "surfaces": [
-        "plugin",
-        "theme"
-      ],
-      "contract": "contracts/library.json",
-      "minimumEchoVersion": "26.10.18",
-      "result": "EchoWorkshopListenLaterEntry | null",
-      "arguments": [
-        {
-          "name": "albumId",
-          "type": "string",
-          "optional": false
-        }
-      ],
-      "aliases": []
-    },
-    "library:listenLater:change": {
-      "method": "echo.library.listenLater.change",
-      "permission": "library:personal-write",
-      "domain": "library",
-      "surfaces": [
-        "plugin",
-        "theme"
-      ],
-      "contract": "contracts/library.json",
-      "minimumEchoVersion": "26.10.18",
-      "result": "null",
-      "arguments": [
-        {
-          "name": "change",
-          "type": "{ albumId: string; action: 'add' | 'remove' | 'complete' | 'reset' }",
-          "optional": false
-        }
-      ],
-      "aliases": []
-    },
     "library:playQuery": {
       "method": "echo.library.playQuery",
       "permission": "queue:control",
@@ -1025,6 +1324,16 @@
       ],
       "minimumEchoVersion": null
     },
+    "extensions:invoke": {
+      "method": "echo.extensions.invoke",
+      "permission": "extensions:invoke",
+      "domain": "extensions",
+      "surfaces": [
+        "plugin"
+      ],
+      "contract": "contracts/extensions.json",
+      "minimumEchoVersion": "26.11.10"
+    },
     "window:minimize": {
       "method": "echo.window.minimize",
       "permission": "window:control",
@@ -1137,6 +1446,15 @@
     },
     "ui:setPanelPresentation": {
       "method": "echo.ui.setPanelPresentation",
+      "permission": null,
+      "domain": "ui",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "ui:openSourceLink": {
+      "method": "echo.ui.openSourceLink",
       "permission": null,
       "domain": "ui",
       "surfaces": [
@@ -1295,6 +1613,246 @@
     },
     "audio:getSpectrum": {
       "method": "echo.audio.getSpectrum",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:getOutputAnalysis": {
+      "method": "echo.audio.getOutputAnalysis",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:subscribeAnalysis": {
+      "method": "echo.audio.subscribeAnalysis",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:readAnalysis": {
+      "method": "echo.audio.readAnalysis",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:unsubscribeAnalysis": {
+      "method": "echo.audio.unsubscribeAnalysis",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:getAnalysisAvailability": {
+      "method": "echo.audio.getAnalysisAvailability",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:subscribeFileAnalysis": {
+      "method": "echo.audio.subscribeFileAnalysis",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:readFileAnalysis": {
+      "method": "echo.audio.readFileAnalysis",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:updateFileAnalysis": {
+      "method": "echo.audio.updateFileAnalysis",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:unsubscribeFileAnalysis": {
+      "method": "echo.audio.unsubscribeFileAnalysis",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:getAnalysisCapabilities": {
+      "method": "echo.audio.getAnalysisCapabilities",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:negotiateAnalysis": {
+      "method": "echo.audio.negotiateAnalysis",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:analyze": {
+      "method": "echo.audio.analyze",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:getWaveformOverview": {
+      "method": "echo.audio.getWaveformOverview",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:openAnalysisTask": {
+      "method": "echo.audio.openAnalysisTask",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:readAnalysisTask": {
+      "method": "echo.audio.readAnalysisTask",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:cancelAnalysisTask": {
+      "method": "echo.audio.cancelAnalysisTask",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:subscribeOutputAnalysis": {
+      "method": "echo.audio.subscribeOutputAnalysis",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:readOutputAnalysis": {
+      "method": "echo.audio.readOutputAnalysis",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:unsubscribeOutputAnalysis": {
+      "method": "echo.audio.unsubscribeOutputAnalysis",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:subscribeMeasurements": {
+      "method": "echo.audio.subscribeMeasurements",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:readMeasurements": {
+      "method": "echo.audio.readMeasurements",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:resetMeasurements": {
+      "method": "echo.audio.resetMeasurements",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:unsubscribeMeasurements": {
+      "method": "echo.audio.unsubscribeMeasurements",
+      "permission": "audio:spectrum",
+      "domain": "audio",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "audio:releaseAnalysis": {
+      "method": "echo.audio.releaseAnalysis",
       "permission": "audio:spectrum",
       "domain": "audio",
       "surfaces": [
@@ -1877,6 +2435,36 @@
       ],
       "minimumEchoVersion": null
     },
+    "queue:recommendationContext": {
+      "method": "echo.queue.recommendationContext",
+      "permission": "queue:read",
+      "domain": "queue",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "queue:prepareNext": {
+      "method": "echo.queue.prepareNext",
+      "permission": "queue:control",
+      "domain": "queue",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "queue:cancelPrepared": {
+      "method": "echo.queue.cancelPrepared",
+      "permission": "queue:control",
+      "domain": "queue",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
     "queue:playTrack": {
       "method": "echo.queue.playTrack",
       "permission": "queue:control",
@@ -2014,6 +2602,24 @@
       ],
       "minimumEchoVersion": null
     },
+    "source-provider:playCollection": {
+      "method": "echo.sources.playCollection",
+      "permission": "sources:direct",
+      "domain": "source-provider",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
+    "source-provider:cancelCollection": {
+      "method": "echo.sources.cancelCollection",
+      "permission": "sources:direct",
+      "domain": "source-provider",
+      "surfaces": [
+        "plugin"
+      ],
+      "minimumEchoVersion": null
+    },
     "source-provider:resolve": {
       "method": "echo.sources.resolve",
       "permission": "sources:provide",
@@ -2056,6 +2662,7 @@
     "network:request": {
       "method": "echo.network.request/get/post",
       "permission": "network:request",
+      "endpointConsent": "Packages declaring remoteModels.credentialKeys may request approveHost:true for an exact HTTPS destination. The trusted host asks the subscriber before main persists an identity-scoped grant; this operation sends no HTTP request. Other requests retain declared-host and address enforcement.",
       "domain": "network",
       "surfaces": [
         "plugin"
@@ -2262,6 +2869,16 @@
     },
     "storage:get": {
       "method": "echo.storage.get",
+      "permission": "fs:plugin",
+      "domain": "storage",
+      "surfaces": [
+        "plugin",
+        "theme"
+      ],
+      "minimumEchoVersion": null
+    },
+    "storage:isSecure": {
+      "method": "echo.storage.isSecure",
       "permission": "fs:plugin",
       "domain": "storage",
       "surfaces": [
@@ -3005,6 +3622,7 @@
     }
   },
   "events": {
+    "sources:collection-progress": "sources:provide",
     "media-session:changed": "media-session:control",
     "bridge:changed": "bridge:control",
     "presence:changed": "presence:control",

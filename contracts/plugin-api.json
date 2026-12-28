@@ -2,6 +2,36 @@
   "apiVersion": 2,
   "commandExecution": { "defaultTimeoutMs": 5000, "maximumTimeoutMs": 2147483647 },
   "actions": {
+    "audio:dsp:getGraph": {"method":"echo.audio.dsp.getGraph","permission":"audio:dsp-read"},
+    "audio:dsp:applyGraph": {"method":"echo.audio.dsp.applyGraph","permission":"audio:dsp-graph-write","requiredPermissions":["audio:dsp-read"]},
+    "audio:dsp:listModules": {"method":"echo.audio.dsp.listModules","permission":"audio:dsp-read"},
+    "library:getAlbum": {"method":"echo.library.getAlbum","permission":"library:read"},
+    "library:getAlbumForTrack": {"method":"echo.library.getAlbumForTrack","permission":"library:read"},
+    "library:getArtist": {"method":"echo.library.getArtist","permission":"library:read"},
+    "library:getGenre": {"method":"echo.library.getGenre","permission":"library:read"},
+    "library:getAlbumFocusFacets": {"method":"echo.library.getAlbumFocusFacets","permission":"library:read"},
+    "companion:getDesktopWidgets": {"method":"echo.companion.desktopWidgets.getState","permission":"widgets:control"},
+    "companion:updateDesktopWidgets": {"method":"echo.companion.desktopWidgets.updateSettings","permission":"widgets:control"},
+    "storage:file:get": {"method":"echo.storage.files.get","permission":"fs:plugin"},
+    "storage:file:set": {"method":"echo.storage.files.set","permission":"fs:plugin"},
+    "storage:file:remove": {"method":"echo.storage.files.remove","permission":"fs:plugin"},
+    "storage:file:records:get": {"method":"echo.storage.files.records.get","permission":"fs:plugin"},
+    "storage:file:records:set": {"method":"echo.storage.files.records.set","permission":"fs:plugin"},
+    "storage:file:records:list": {"method":"echo.storage.files.records.list","permission":"fs:plugin"},
+    "storage:file:records:remove": {"method":"echo.storage.files.records.remove","permission":"fs:plugin"},
+    "storage:file:cache:get": {"method":"echo.storage.files.cache.get","permission":"fs:plugin"},
+    "storage:file:cache:set": {"method":"echo.storage.files.cache.set","permission":"fs:plugin"},
+    "storage:file:cache:remove": {"method":"echo.storage.files.cache.remove","permission":"fs:plugin"},
+    "storage:file:locations:get": {"method":"echo.storage.files.locations.get","permission":"fs:plugin"},
+    "storage:file:locations:choose": {"method":"echo.storage.files.locations.choose","permission":"fs:plugin"},
+    "storage:records:get": {"method":"echo.storage.records.get","permission":"fs:plugin"},
+    "storage:records:list": {"method":"echo.storage.records.list","permission":"fs:plugin"},
+    "storage:records:set": {"method":"echo.storage.records.set","permission":"fs:plugin"},
+    "storage:records:remove": {"method":"echo.storage.records.remove","permission":"fs:plugin"},
+    "storage:cache:get": {"method":"echo.storage.cache.get","permission":"fs:plugin"},
+    "storage:cache:set": {"method":"echo.storage.cache.set","permission":"fs:plugin"},
+    "storage:cache:remove": {"method":"echo.storage.cache.remove","permission":"fs:plugin"},
+    "library:searchTracks": {"method":"echo.library.searchTracks","permission":"library:read"},
     "lyrics:providers:list": {"method":"echo.lyrics.providers.list","permission":"lyrics:read"},
     "lyrics:candidates:get": {"method":"echo.lyrics.candidates.get","permission":"lyrics:read"},
     "lyrics:candidates:search": {"method":"echo.lyrics.candidates.search","permission":"lyrics:search"},
@@ -48,9 +78,6 @@
     "library:tags:list": {"method":"echo.library.tags.list","permission":"library:read"},
     "library:tags:change": {"method":"echo.library.tags.change","permission":"library:personal-write"},
     "library:tags:getItems": {"method":"echo.library.tags.getItems","permission":"library:read"},
-    "library:listenLater:list": {"method":"echo.library.listenLater.list","permission":"library:read"},
-    "library:listenLater:get": {"method":"echo.library.listenLater.get","permission":"library:read"},
-    "library:listenLater:change": {"method":"echo.library.listenLater.change","permission":"library:personal-write"},
     "library:playQuery": {"method":"echo.library.playQuery","permission":"queue:control","requiredPermissions":["library:read"]},
     "lyrics:getDisplayPreferences": { "method": "echo.lyrics.getDisplayPreferences", "permission": "lyrics:read" },
     "lyrics:watchDisplayPreferences": { "method": "echo.lyrics.onDisplayPreferencesChanged", "permission": "lyrics:read" },
@@ -63,6 +90,7 @@
     "ui:watchRenderBudget": { "method": "echo.ui.onRenderBudgetChanged", "permission": null },
     "extensions:list": { "method": "echo.extensions.list", "permission": "extensions:read" },
     "extensions:launch": { "method": "echo.extensions.launch", "permission": "extensions:launch" },
+    "extensions:invoke": { "method": "echo.extensions.invoke", "permission": "extensions:invoke" },
     "window:minimize": { "method": "echo.window.minimize", "permission": "window:control" },
     "window:isMaximized": { "method": "echo.window.isMaximized", "permission": "window:control" },
     "window:isFullscreen": { "method": "echo.window.isFullscreen", "permission": "window:control" },
@@ -88,6 +116,10 @@
     },
     "ui:setPanelPresentation": {
       "method": "echo.ui.setPanelPresentation",
+      "permission": null
+    },
+    "ui:openSourceLink": {
+      "method": "echo.ui.openSourceLink",
       "permission": null
     },
     "ui:closePanel": {
@@ -154,6 +186,30 @@
       "method": "echo.audio.getSpectrum",
       "permission": "audio:spectrum"
     },
+    "audio:getOutputAnalysis": { "method": "echo.audio.getOutputAnalysis", "permission": "audio:spectrum" },
+    "audio:subscribeAnalysis": { "method": "echo.audio.subscribeAnalysis", "permission": "audio:spectrum" },
+    "audio:readAnalysis": { "method": "echo.audio.readAnalysis", "permission": "audio:spectrum" },
+    "audio:unsubscribeAnalysis": { "method": "echo.audio.unsubscribeAnalysis", "permission": "audio:spectrum" },
+    "audio:getAnalysisAvailability": { "method": "echo.audio.getAnalysisAvailability", "permission": "audio:spectrum" },
+    "audio:subscribeFileAnalysis": { "method": "echo.audio.subscribeFileAnalysis", "permission": "audio:spectrum" },
+    "audio:readFileAnalysis": { "method": "echo.audio.readFileAnalysis", "permission": "audio:spectrum" },
+    "audio:updateFileAnalysis": { "method": "echo.audio.updateFileAnalysis", "permission": "audio:spectrum" },
+    "audio:unsubscribeFileAnalysis": { "method": "echo.audio.unsubscribeFileAnalysis", "permission": "audio:spectrum" },
+    "audio:getAnalysisCapabilities": { "method": "echo.audio.getAnalysisCapabilities", "permission": "audio:spectrum" },
+    "audio:negotiateAnalysis": { "method": "echo.audio.negotiateAnalysis", "permission": "audio:spectrum" },
+    "audio:analyze": { "method": "echo.audio.analyze", "permission": "audio:spectrum" },
+    "audio:getWaveformOverview": { "method": "echo.audio.getWaveformOverview", "permission": "audio:spectrum" },
+    "audio:openAnalysisTask": { "method": "echo.audio.openAnalysisTask", "permission": "audio:spectrum" },
+    "audio:readAnalysisTask": { "method": "echo.audio.readAnalysisTask", "permission": "audio:spectrum" },
+    "audio:cancelAnalysisTask": { "method": "echo.audio.cancelAnalysisTask", "permission": "audio:spectrum" },
+    "audio:subscribeOutputAnalysis": { "method": "echo.audio.subscribeOutputAnalysis", "permission": "audio:spectrum" },
+    "audio:readOutputAnalysis": { "method": "echo.audio.readOutputAnalysis", "permission": "audio:spectrum" },
+    "audio:unsubscribeOutputAnalysis": { "method": "echo.audio.unsubscribeOutputAnalysis", "permission": "audio:spectrum" },
+    "audio:subscribeMeasurements": { "method": "echo.audio.subscribeMeasurements", "permission": "audio:spectrum" },
+    "audio:readMeasurements": { "method": "echo.audio.readMeasurements", "permission": "audio:spectrum" },
+    "audio:resetMeasurements": { "method": "echo.audio.resetMeasurements", "permission": "audio:spectrum" },
+    "audio:unsubscribeMeasurements": { "method": "echo.audio.unsubscribeMeasurements", "permission": "audio:spectrum" },
+    "audio:releaseAnalysis": { "method": "echo.audio.releaseAnalysis", "permission": "audio:spectrum" },
     "audio:getSpectrogram": {
       "method": "echo.audio.getSpectrogram",
       "permission": "audio:spectrum"
@@ -219,6 +275,9 @@
       "method": "echo.queue.getPage",
       "permission": "queue:read"
     },
+    "queue:recommendationContext": { "method": "echo.queue.recommendationContext", "permission": "queue:read" },
+    "queue:prepareNext": { "method": "echo.queue.prepareNext", "permission": "queue:control" },
+    "queue:cancelPrepared": { "method": "echo.queue.cancelPrepared", "permission": "queue:control" },
     "queue:playTrack": {
       "method": "echo.queue.playTrack",
       "permission": "queue:control"
@@ -275,6 +334,14 @@
       "method": "echo.sources.listCollection",
       "permission": "sources:provide"
     },
+    "source-provider:playCollection": {
+      "method": "echo.sources.playCollection",
+      "permission": "sources:direct"
+    },
+    "source-provider:cancelCollection": {
+      "method": "echo.sources.cancelCollection",
+      "permission": "sources:direct"
+    },
     "source-provider:resolve": {
       "method": "echo.sources.resolve",
       "permission": "sources:provide"
@@ -293,7 +360,8 @@
     },
     "network:request": {
       "method": "echo.network.request/get/post",
-      "permission": "network:request"
+      "permission": "network:request",
+      "endpointConsent": "Packages declaring remoteModels.credentialKeys may request approveHost:true for an exact HTTPS destination. The trusted host asks the subscriber before main persists an identity-scoped grant; this operation sends no HTTP request. Other requests retain declared-host and address enforcement."
     },
     "network:cancel": {
       "method": "echo.network.cancel",
@@ -332,6 +400,10 @@
     },
     "storage:get": {
       "method": "echo.storage.get",
+      "permission": "fs:plugin"
+    },
+    "storage:isSecure": {
+      "method": "echo.storage.isSecure",
       "permission": "fs:plugin"
     },
     "storage:set": {
@@ -491,6 +563,7 @@
     }
   },
   "events": {
+    "sources:collection-progress": "sources:provide",
     "media-session:changed": "media-session:control",
     "bridge:changed": "bridge:control",
     "presence:changed": "presence:control",
@@ -546,10 +619,6 @@
     "response-too-large": {
       "retry": false,
       "recovery": "Request a bounded page or smaller result; the host will not forward an oversized response."
-    },
-    "rate-limited": {
-      "retry": true,
-      "recovery": "Back off and coalesce repeated reads or UI events."
     },
     "concurrency-limited": {
       "retry": true,

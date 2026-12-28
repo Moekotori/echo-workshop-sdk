@@ -12,7 +12,6 @@
     "maximumLayersPerScene": 64,
     "maximumLayers": 256,
     "maximumPaintElements": 512,
-    "maximumNormalizedBytes": 131072,
     "maximumPolygonPoints": 32,
     "maximumTextCharacters": 120,
     "maximumParticlesPerLayer": 80,

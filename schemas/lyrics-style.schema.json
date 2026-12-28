@@ -24,8 +24,7 @@
     },
     "title": {
       "type": "string",
-      "minLength": 1,
-      "maxLength": 120
+      "minLength": 1
     },
     "description": {
       "type": "string"
@@ -46,7 +45,22 @@
             "kineticPoster",
             "coverStage",
             "cutBoard",
-            "jizura"
+            "jizura",
+            "coverOnly",
+            "blossom",
+            "cassette",
+            "afterglow",
+            "seamlessCover",
+            "curtain",
+            "kineticChars",
+            "disc",
+            "haloOrbit",
+            "haloWheel",
+            "pvStars",
+            "pvScatter",
+            "pvScroll",
+            "mist",
+            "visualNovel"
           ]
         },
         "lyricsFontSizePx": {
@@ -232,8 +246,7 @@
                   },
                   "title": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 80
+                    "minLength": 1
                   },
                   "layers": {
                     "type": "array",
@@ -1247,7 +1260,15 @@
             "volume-slider",
             "shuffle-toggle",
             "repeat-cycle",
-            "like-toggle"
+            "like-toggle",
+            "widget-line-progress",
+            "widget-next-line",
+            "widget-song-map",
+            "widget-density",
+            "widget-line-timecode",
+            "widget-ring-spectrum",
+            "widget-spectrum-rail",
+            "widget-spectrum-matrix"
           ]
         },
         "options": {

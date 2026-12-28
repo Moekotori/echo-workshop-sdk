@@ -1,3 +1,4 @@
+/// <reference path="./echo-workshop-audio-analysis.d.ts" />
 /// <reference path="./echo-workshop-lyrics-authoring.d.ts" />
 /** ECHO Workshop theme UI runtime bridge. Protocol version 1. See echo-workshop-sdk.json. */
 
@@ -22,6 +23,8 @@ type EchoWorkshopUiCapability =
   | 'playback:control'
   | 'library:read'
   | 'library:control'
+  | 'audio:dsp-graph-write'
+  | 'widgets:control'
   | 'metadata:read'
   | 'metadata:search'
   | 'metadata:write'
@@ -86,6 +89,25 @@ type EchoWorkshopUiCommand =
   | 'audio:getSpectrum'
   | 'audio:getVisualization'
   | 'audio:getSpectrogram'
+  | 'audio:getOutputAnalysis'
+  | 'audio:subscribeAnalysis'
+  | 'audio:readAnalysis'
+  | 'audio:unsubscribeAnalysis'
+  | 'audio:getAnalysisCapabilities'
+  | 'audio:negotiateAnalysis'
+  | 'audio:getWaveformOverview'
+  | 'audio:openAnalysisTask'
+  | 'audio:readAnalysisTask'
+  | 'audio:cancelAnalysisTask'
+  | 'audio:subscribeOutputAnalysis'
+  | 'audio:readOutputAnalysis'
+  | 'audio:unsubscribeOutputAnalysis'
+  | 'audio:subscribeMeasurements'
+  | 'audio:readMeasurements'
+  | 'audio:resetMeasurements'
+  | 'audio:unsubscribeMeasurements'
+  | 'audio:analyze'
+  | 'audio:releaseAnalysis'
   /** audio:canvas; current local track only, host-owned bounded Canvas analysis. */
   | 'audio:getCanvasProfile'
   | 'audio:getCanvasSpectrum'
@@ -291,7 +313,7 @@ interface EchoWorkshopUiLyricLine {
   kana: string | null;
   words: EchoWorkshopUiLyricWord[];
 }
-/** At most 8 vocals per line; words preserve authored whitespace. Total runtime lyrics stay <= 256 KiB. */
+/** Preserves authored vocals and word whitespace without per-line or payload byte quotas. */
 interface EchoWorkshopUiBackgroundVocal {
   timeMs: number;
   endMs: number | null;

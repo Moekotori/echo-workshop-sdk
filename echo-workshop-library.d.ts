@@ -14,12 +14,18 @@ interface EchoWorkshopLibraryQuery {
   showOsuOnly?: boolean;
   excludeOsuAlbums?: boolean;
   collapseAlbumVersions?: boolean;
-  sorts?: EchoWorkshopLibrarySort[]; sourceProvider?: 'local' | 'remote'; sourceId?: string; folderIds?: string[]; personalTagId?: string;
+  sorts?: EchoWorkshopLibrarySort[]; sourceProvider?: 'local' | 'remote'; sourceId?: string; folderIds?: string[]; personalTagId?: string; albumFocus?: EchoWorkshopAlbumFocus; playlistId?: string; discNo?: number; randomSeed?: number;
 }
 interface EchoWorkshopLibraryApi {
   onChanged(handler: (change: unknown) => unknown): EchoWorkshopUnsubscribe;
   getSummary(): Promise<EchoWorkshopLibrarySummary>;
   getTracks(query?: EchoWorkshopPageQuery): Promise<EchoWorkshopPage<EchoWorkshopTrack>>;
+  searchTracks(input: EchoWorkshopSmartInput, query?: { page?: number; pageSize?: number }): Promise<EchoWorkshopPage<EchoWorkshopTrack>>;
+  getAlbum(albumId: string): Promise<EchoWorkshopAlbumDetail | null>;
+  getAlbumForTrack(trackId: string): Promise<EchoWorkshopAlbum | null>;
+  getArtist(artistId: string): Promise<EchoWorkshopArtist | null>;
+  getGenre(genreKey: string, query?: EchoWorkshopPageQuery): Promise<EchoWorkshopGenre | null>;
+  getAlbumFocusFacets(query?: EchoWorkshopPageQuery): Promise<EchoWorkshopAlbumFocusFacets>;
   getAlbums(query?: EchoWorkshopPageQuery): Promise<EchoWorkshopPage<EchoWorkshopAlbum>>;
   getArtists(query?: EchoWorkshopPageQuery): Promise<EchoWorkshopPage<EchoWorkshopArtist>>;
   getGenres(query?: EchoWorkshopPageQuery): Promise<EchoWorkshopPage<EchoWorkshopGenre>>;
@@ -72,12 +78,6 @@ interface EchoWorkshopLibraryApi {
     list(target?: EchoWorkshopTagTarget): Promise<EchoWorkshopPersonalTag[]>;
     change(change: EchoWorkshopTagChange): Promise<null>;
     getItems(tagId: string, page?: number): Promise<EchoWorkshopPage<EchoWorkshopTagItem>>;
-  };
-  listenLater: {
-    onChanged(handler: (change: unknown) => unknown): EchoWorkshopUnsubscribe;
-    list(query?: { page?: number; search?: string; completed?: boolean }): Promise<EchoWorkshopPage<EchoWorkshopListenLaterEntry>>;
-    get(albumId: string): Promise<EchoWorkshopListenLaterEntry | null>;
-    change(change: { albumId: string; action: 'add' | 'remove' | 'complete' | 'reset' }): Promise<null>;
   };
   playQuery(query: EchoWorkshopPageQuery, trackId?: string): Promise<EchoWorkshopCollectionPlayResult>;
 }

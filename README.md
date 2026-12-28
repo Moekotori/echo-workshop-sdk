@@ -1,5 +1,13 @@
 # ECHO Workshop SDK
 
+Declarative CSS contributions in the native lyrics style picker: [lyrics CSS styles](./lyrics-css-styles.md).
+
+Optional native file storage: `echo.storage.files` mirrors ordinary JSON values, `.records` and `.cache` under `fs:plugin`. Its `.locations.get()` shows owner data/cache locations; `.locations.choose('data'|'cache', 'move'|'use')` opens the native directory picker. Moving verifies an exclusive copy and retains the source; using an existing file requires a fresh runtime session. Ordinary credential keys still use secure storage. This is a plug-in-only opt-in, and existing storage APIs keep their current backend. Author previews simulate values/records/cache and cancel native directory selection. See [the host foundation](../ECHO_STEAM_WORKSHOP_FOUNDATION.md).
+
+Current source removes extra author-content quotas on declarations, candidates, explicit selections, animation libraries and profile data. See [content and operation limits](./content-sizes.md) for the host/SDK boundaries; paging, cancellation and bounded active work remain in place.
+
+Read-only artist/album overview providers: [detail providers](./detail-providers.md).
+
 ## Generic host and streaming controls
 
 Plugins and full theme runtimes may request `sources:direct`, `presence:control`
@@ -42,9 +50,7 @@ The ECHO `26.10.18` library domain includes:
   Existing flat methods keep their signatures and use the same host handlers.
 - `library.favorites`: track/album pages, batch states, explicit
   `setTrack(id, liked)` / `setAlbum(id, liked)`, and manual liked-track movement.
-- `library.tags.list/getItems/change` and `library.listenLater.list/get/change`.
-  Listen Later includes saved progress; use existing `getAlbumTracks()` for
-  paged tracks. Domain `onChanged()` methods return an unsubscribe function and
+- `library.tags.list/getItems/change` for personal tags. Domain `onChanged()` methods return an unsubscribe function and
   invalidate visible queries while retaining legacy event payloads.
 
 `library.playQuery(query, trackId?)` requires both `library:read` and
@@ -55,7 +61,7 @@ cancellation does not roll back a committed queue. Random paging is rejected
 because it does not describe a stable sequence; use the existing shuffle control
 with a stable query. Check host feature availability before showing the action.
 
-Playlist deletion requires `library:playlist-delete`; personal-tag/Listen Later
+Playlist deletion requires `library:playlist-delete`; personal-tag
 writes require `library:personal-write`, declared and approved explicitly.
 Existing library writes retain `library:control`. Path/folder smart rules require
 `library:path`. Smart previews return at most 100 tracks with `hasMore`; saved
@@ -64,6 +70,88 @@ CLI/browser/in-app previews share stateful fixtures; smart previews are samples,
 not a second implementation of the host SQL rule engine.
 
 Lyrics UI authors: [P0/P1 authoring interfaces](./lyrics-authoring-interfaces.md) cover local word/line timelines, display preferences, shared artwork colours, runtime package settings, layout/render budgets and explicit current-track offset adjustment. Check host availability; source additions are separate from published SDK assets.
+
+## Desktop widgets and updated lyrics scenes
+
+Declare `widgets:control` to read or update desktop widget configuration from
+a plugin or theme runtime. Check `echo.host.getFeatureAvailability('widgets:control')`
+before calling it. The production host checks Windows and ECHO Pro. Preview
+changes live in the fixture session.
+
+```js
+const feature = await echo.host.getFeatureAvailability('widgets:control');
+if (feature.available) {
+  const current = await echo.companion.desktopWidgets.getState();
+  await echo.companion.desktopWidgets.updateSettings({
+    enabled: true,
+    showWidgets: true,
+    sizes: { ...current.sizes, lyrics: 'medium', nowPlaying: 'large' },
+  });
+}
+```
+
+The [widget catalog](./contracts/desktop-widgets.json) lists supported sizes.
+`sizes` and `positions` replace their respective maps when provided. Omit a
+widget from `sizes` to turn it off, or from `positions` to use automatic
+placement. Coordinates are nonnegative integer CSS pixels in the widget
+surface. `showCoverDock`, `showLauncher` and `glass` configure the existing
+host surfaces. Settings persist through ECHO's normal settings pipeline.
+
+Declarative lyrics styles can use the eight native [widget slots](./lyrics-authoring.md#歌词小组件).
+Both sets of widget interfaces require ECHO 26.11.10 host support.
+
+## Custom page widgets, Album Focus and DSP
+
+`echo-workshop-sdk add . --widget stats --surface home --title "Listening stats"`
+creates a sandbox panel for Home. Use `--surface lyrics` for Lyrics. The host
+opens one widget at a time and unmounts it on route exit. The widget uses the
+same declared grants and SDK as the plugin's other panels.
+
+Use `echo.library.getAlbum`, `getAlbumForTrack`, `getArtist` and `getGenre` for
+sanitized details. `getAlbumFocusFacets({ search, page, pageSize })` pages the
+host's suggested genre facets. Use `getGenres` for the full genre catalog. Pass `albumFocus: { criteria, listening }` to `getAlbums` to use
+host filtering, such as `criteria: [{ field: 'rating', value: 5 }]`.
+
+`echo.audio.dsp.listModules()` discovers the modules exposed to the current
+runtime. The `multiband` and `deesser` settings use the existing DSP grants.
+Supply three complete band settings in low, mid, high order when replacing
+`multiband.bands`. Telemetry is read-only.
+
+## Standalone desktop widgets
+
+```sh
+echo-workshop-sdk add . --widget transport --surface desktop --title "Desktop transport"
+```
+
+This adds a packaged HTML panel with placement `desktop-widget` and the
+`window:desktop-widget` grant. In an ECHO build with 26.11.10 host support,
+enable desktop widgets in Windows ECHO Pro, enable the plugin and select the
+panel from the Workshop plugin menu. The desktop host displays one custom
+widget at a time. Closing it, disabling the plugin or replacing its installed
+revision releases the sandbox.
+
+Use `echo.ui.getContext()` for the widget viewport and theme. With
+`playback:read`, use `echo.playback.getStatus()`, `getRate()` and `onStatus()`.
+With `playback:control`, use play, pause, previous, next, seek, volume, shuffle
+and repeat. With `sleep-timer:control`, use `echo.sleepTimer` to start, cancel
+and observe the shared timer. Check other actions with `echo.host.getFeatureAvailability()`
+before calling them from the desktop panel.
+
+## DSP graphs and desktop wallpapers
+
+Use `echo.audio.dsp.getGraph()` to read the configured filter instances,
+procedural channel operations and processing order. Apply a complete revision
+with `echo.audio.dsp.applyGraph({ ...graph, sequence, filters, procedural })`.
+Read requires `audio:dsp-read`. Apply additionally requires the separately
+approved `audio:dsp-graph-write` grant and the host's ECHO Pro check.
+A stale edit rejects with `dsp-graph-conflict`. Each built-in rack stage and
+filter ID must occur exactly once in `sequence`. Convolution uses the opaque
+`bankId` from a host-imported filter.
+
+`echo-workshop-sdk add . --desktop-wall desktop --title "Listening Wall"`
+creates a desktop wallpaper contribution and a regular panel that opens it
+on supported Windows hosts. The generated code uses the existing desktop
+sandbox and never attaches a wallpaper automatically.
 
 ## SMTC, Home and lyrics-source workflows
 
@@ -114,7 +202,7 @@ Afterglow scene packs: [format and import guide](./afterglow-scenes.md). Create 
 
 [Public repository](https://github.com/Moekotori/echo-workshop-sdk) · [Latest release](https://github.com/Moekotori/echo-workshop-sdk/releases/latest) · [Report a vulnerability](https://github.com/Moekotori/echo-workshop-sdk/security/advisories/new) · [中文说明](./README.zh-CN.md)
 
-This repository contains the portable developer kit for ECHO Steam Workshop. The SDK version is `1.20.0`; GitHub release assets and the Steam starter are published through separate channels. SDK version `1` targets Workshop manifest schema `1` and plug-in API `2`. The SDK is MIT-licensed, requires Node.js 20+ for local authoring, and is not published to npm. Check the [latest GitHub release](https://github.com/Moekotori/echo-workshop-sdk/releases/latest) for an actual downloadable `.tgz`; source changes do not create a release asset.
+This source tree contains ECHO Workshop SDK `1.26.0`. GitHub release assets and the Steam starter are published through separate channels. SDK version `1` targets Workshop manifest schema `1` and plug-in API `2`. The SDK is MIT-licensed and requires Node.js 20+ for local authoring. Published `.tgz` files are available from [GitHub Releases](https://github.com/Moekotori/echo-workshop-sdk/releases/latest).
 
 | Feature | Minimum ECHO version |
 | --- | --- |
@@ -173,6 +261,11 @@ Plug-in API 2 is the stable compatibility baseline. Before showing a feature, us
 
 Sandbox panels can also behave like responsive ECHO-native tools without gaining parent DOM access. Use `echo.ui.getContext()` and `echo.ui.onContextChanged()` for the host locale, direction, viewport, reduced-motion setting, light/dark state and bounded semantic appearance tokens. A visible panel may call `echo.ui.setPanelPresentation()` to change its host-owned title, badge, dirty marker, attention state and `compact` / `comfortable` / `wide` / `full` / `immersive` size, or `echo.ui.closePanel()` after completing a workflow. Background runtimes may call `echo.ui.openPanel(panelId?)` so a `playerBarActions` command can open a declared panel, or omit the id to let the host choose among this plug-in's visible panels. `immersive` fills the whole ECHO window content area, including over the player bar, with no host chrome at all, so the panel must offer its own exit via `echo.ui.closePanel()` (the host's `Ctrl+Shift+Esc` emergency exit always remains); hosts older than the version that introduced it reject the value with `invalid-payload`, so fall back to `full`. Background runtimes cannot mutate panel chrome, and in every other size the host close control remains permanent.
 
+Home history supports `category`, source filters, sorting and individual records
+with `view: 'records'`. Carry the first page's `snapshot` forward to keep subsequent
+pages stable while playback continues. Use `getStats({ statsMode: 'artistRanking' })`
+for a focused ranking of up to 50 artists.
+
 ## Quick start from the packed SDK
 
 Download the `.tgz` that is actually listed on the [latest GitHub release](https://github.com/Moekotori/echo-workshop-sdk/releases/latest), then install or unpack it locally. Do not infer a downloadable release from the version on the repository's main branch. The package is intentionally not published to npm. Contributors can install this source folder directly while preparing a release.
@@ -205,6 +298,8 @@ Theme `--preset` values:
 
 Complete queue interfaces can call `echo.queue.getPage({ offset: 500, limit: 100 })` to read beyond the 500-item snapshot (ECHO `26.10.18`, `queue:read`). Results include `total`, `hasMore`, `sessionId`, `revision`, `currentQueueId` and the requested `items`. Pass both identity fields from the first page when reading subsequent windows; on `playback_queue_read_stale`, discard the old windows and restart. Keep only visible rows. Calls are bounded to 100 items while `get()` and events keep their 500-item snapshot contract. Plugin mocks, browser previews and in-app previews share mutable enqueue/play/move/reorder/remove/clear/previous/next behavior. Progress and theme renders preserve in-app queue edits; changing the runtime entry resets the fixture.
 
+Supporting ECHO builds also expose `echo.queue.recommendationContext()` (`queue:read`): a Core session/revision/current-occurrence identity, current display metadata, playback modes and at most four upcoming occurrences. `prepareNext({ identity, trackIds })` (`queue:control`) atomically inserts one to three available local tracks immediately after the current occurrence, with next-up priority, and returns acknowledged occurrence IDs. It does not start playback; single repeat and an existing explicit next-up block insertion. Core checks the identity inside its transaction, so a stale selection returns `{ committed: false, reason: 'stale', items: [] }`. `cancelPrepared({ identity, queueIds })` removes at most three specified next-up occurrences, protecting the current occurrence and ordinary queue rows. Callers retain their own occurrence IDs and release only their own pending work. All returned tracks omit media paths; these APIs require a Core-backed queue and do not provide an EOF, timing or audio backend replacement.
+
 Declared PNG, JPEG, WebP, theme stylesheets and UI runtime files have no count or byte quota. SVG, executables, and stylesheets that pull remote URLs or scripts are still rejected.
 
 `media-session:control` opens Windows SMTC and Linux MPRIS: read a path-free session status, set enabled buttons and shuffle/repeat, restart the session, and receive media-key commands. Other platforms report `unsupported-platform`.
@@ -214,6 +309,8 @@ Declared PNG, JPEG, WebP, theme stylesheets and UI runtime files have no count o
 Plugin `--preset` values: `basic` (default), `complete`, `catalog`, `lyrics`, or `full-trust`.
 
 `catalog` is a starter for custom streaming sources. ECHO provides service-neutral interfaces; users and authors choose the service and implement its catalog access and stream resolution in the plug-in. Register `search`, `resolve` and optional `browse` / `listCollection` handlers with `echo.sources.registerProvider()`. Pass the resulting HTTP(S) stream to `playDirect`, `enqueueDirect` or `playQueue`. The host does not block platform hostnames and owns search UI, origin confirmation, queue and Audio Core playback.
+
+For restart-safe queues with expiring URLs, trusted providers can use [persistent source references](persistent-sources.md); the host resolves the approved provider again immediately before playback.
 
 Lyrics `--preset` values: `editorial` (default), `compact`, `cinema`, `cover`.
 
@@ -295,7 +392,7 @@ Full-system access is available to Workshop packages, not only local projects. A
 }
 ```
 
-`trusted.mjs` runs in a dedicated utility process with normal Node.js access to files, network, child processes and installed native modules. It may export `activate(context)`, `handle(request, context)` and `dispose(context)`. The verified Workshop content root is provided as `context.contentRoot`. The sandbox UI calls it explicitly:
+`trusted.mjs` runs in a dedicated utility process with normal Node.js access to files, network, child processes and installed native modules. It may export `activate(context)`, `handle(request, context)` and `dispose(context)`. The verified Workshop content root is provided as `context.contentRoot`. Packages can explicitly adopt [on-demand startup and safe suspension](trusted-runtime-residency.md); existing packages retain their current activation lifetime. The sandbox UI calls it explicitly:
 
 ```js
 const result = await echo.trusted.invoke('scan-library', { deep: true });
@@ -319,7 +416,24 @@ ECHO shows `system:full` as desktop-application-equivalent access during enablem
 
 Author tools can add functional entry points to an existing `plugin-package` project: `add . --command my-tool --title "My tool"`, `--page tools --title "Tools" --group plugins`, or `--menu-action`, `--player-action`, `--track-action` with `--command-id my-tool`. Commands append a starter registration to the existing source entry; pages generate SDK-backed HTML/CSS/JS. Existing source is preserved and duplicate declarations/files are rejected. Replace the command's initial notification with your business logic; track menu handlers receive sanitized selection arguments. Native pages raise the minimum host version to `26.9.25`; interactive command slots require `26.10.18`, set automatically by the CLI.
 
-Plug-ins and full shell themes may declare `extensions:read` and `extensions:launch` on ECHO `26.10.18` or newer. `echo.extensions.list({ page, pageSize, search, kind })` returns only visible commands and native pages from enabled plug-ins, with display metadata and readiness/interaction flags. `launch(item.key)` rechecks the current entry, uses normal lazy runtime startup, and preserves host forms and confirmation; callers cannot supply hidden command arguments. A launch reply acknowledges acceptance, not completion, and never returns the target command result. Shells leave the replacement interface when opening a native page. Subscribe through `echo.extensions.onChanged()` for revision-only invalidations and release the subscription on disposal. Author previews use fixed fixtures without invoking installed plug-ins.
+Plug-ins and full UI runtimes may declare `extensions:read` and `extensions:launch`.
+`echo.extensions.list()` defaults to visible commands and native pages from enabled plug-ins.
+Use `list({ scope: 'all', page, pageSize })` to discover panels, widgets, settings, agents,
+providers, theme presets, menus and columns. Filter by `kind`, `pluginId` or `search`.
+`launch(item.key)` uses the normal host flow for entries with `launchable: true`, including
+lazy command startup and host forms or confirmations. The reply acknowledges acceptance.
+Subscribe to revision changes with `echo.extensions.onChanged()`.
+
+Authors can export a JSON command with `add . --command summarize --exported`.
+A dependent plug-in declares it with `add . --import-command author.tools/summarize`.
+Two locally imported plug-ins can test this together. To call a Steam package, also declare
+the provider's Workshop dependency with `add . --dependency <item-id> --range '^1.0.0'`.
+With `extensions:invoke` approved, look up an exported command using
+`list({ pluginId: 'author.tools', exported: true })` and pass its current `invokeKey`
+to `echo.extensions.invoke(invokeKey, input)`. The host starts a dormant runtime on demand,
+limits each JSON payload to 32 KiB and caps the wait at 15 seconds. Commands with host forms
+or confirmations use `launch()`.
+The expanded catalog and exported calls require an ECHO build with 26.11.10 host support.
 
 A declared command may include `parameters` (`string`, `number`, `boolean` or `select`) plus an optional `confirm` message. ECHO renders and validates the form in host UI, then passes a structured values object to the registered handler. From `26.10.18`, the function dock, main-menu shortcuts, player-bar buttons and track menus share this flow, including lazy runtime startup. Cancelling the form does not invoke the command. Parameterized track handlers receive `(values, selection)`; confirmation-only track handlers retain `(selection)`. A single selection is one sanitized track, and a multiple selection is an array (up to 100). Paths require `library:path`. Background automation and automatically computed columns continue to require commands without interaction.
 
@@ -328,6 +442,8 @@ Commands default to a five-second host timeout. From ECHO `26.10.18`, declare `c
 Commands can reuse other commands in the same sandbox with `await echo.commands.execute('command-id', input)`, and `echo.commands.list()` returns the runtime's registered command titles. These local composition helpers add no permission and cannot cross into another plug-in. Handlers should still normalize business-level values defensively. The `complete` plug-in preset demonstrates a host-generated form, confirmation, command composition and bounded sandbox storage.
 
 `validate` rejects private, local, wildcard, duplicate and malformed `networkHosts`, and host declarations without `network:request`. Requests resolve and connect to validated public addresses while preserving Host/TLS identity. Prefer HTTPS.
+
+Metadata providers' declared `activationStorageKey` values use host-owned OS encryption on updated ECHO builds. Check `await echo.storage.isSecure(key)` before saving a credential; then use the existing `storage.get/set/remove` calls. Legacy values migrate after a successful encrypted write. App/plugin restarts and updates preserve the record, while the renderer keeps presence only. A key belongs to its source/item/plugin identity, so another package cannot inherit it merely by declaring the same plugin ID. No plaintext fallback is provided when OS encryption is unavailable.
 
 ## Full interfaces with the shared SDK
 

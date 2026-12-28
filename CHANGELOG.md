@@ -1,5 +1,38 @@
 # ECHO Workshop SDK changelog
 
+## 1.26.0 — 2026-11-10
+
+- Opened the installed plug-in contribution catalog to panels, widgets, agents, settings, providers, themes, menus and columns. Use `extensions.list({ scope: 'all' })` and filter by kind. The default scope remains commands and native pages.
+- Added explicit JSON command exports and imports. The host checks the caller's grant, declared import, target activation, visibility and Steam dependency version. Authoring and preview tooling supports both sides of the contract.
+
+## 1.25.0 — 2026-11-10
+
+- Added `add --widget --surface desktop` to scaffold a standalone Windows desktop widget. Users open the verified HTML panel from the Workshop plugin menu and close it from the widget.
+- Added an explicit desktop placement grant, sandbox UI context and capability discovery, plus approved playback status, events and controls on the desktop.
+
+## 1.24.0 — 2026-11-10
+
+- Added `echo.audio.dsp.getGraph()` and `applyGraph(graph)` for filter instances, procedural channel operations and processing order. Graph writes use a separate grant, an opaque configuration revision and host validation.
+- Added `add --desktop-wall` to scaffold a Windows desktop wallpaper contribution and a launcher panel using the verified desktop sandbox.
+- Added graph and permission fixtures to the portable authoring host. These features require an ECHO build with 26.11.10 host support.
+
+## 1.23.0 — 2026-11-10
+
+- Added user-opened sandbox widgets on Home and Lyrics with `home-widget` and `lyrics-widget` panel placements.
+- Added album, artist and genre details, album lookup by track, and paged Album Focus facets. Album queries accept the host's include/exclude, rating and listening filters.
+- Added discoverable multiband compressor and de-esser settings. Existing rack order arrays are accepted and retain host modules the caller omitted.
+
+## 1.22.0 — 2026-11-10
+
+- Added desktop widget configuration for all 23 built-in widgets, Cover Dock, launcher, and glass appearance through the new `widgets:control` grant. The host checks Windows support and ECHO Pro.
+- Added eight native widget slots to declarative lyrics scenes. Lyrics presets can select current built-in layouts, including Visual Novel.
+- Extended Home history queries with source and category filters, stable record paging, sorting, and focused artist rankings.
+- Updated host discovery, schemas, types, author commands, and fixture previews. New features require an ECHO build with 26.11.10 host support. Plugin API 1/2 and the starter's existing minimum remain compatible.
+
+## Host capability removal · 2026-10-25
+
+- Removed the Listen Later namespace, actions and preview implementation. Personal tags remain available. Rebuild consumers against the current capability catalogue before invoking optional host actions.
+
 ## 1.21.0 — 2026-10-18
 
 - Added a generated capability catalogue and bounded library, playlist, favorites, personal-tag and listen-later workflows. Existing flat library APIs remain compatible.

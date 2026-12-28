@@ -1,0 +1,7 @@
+{
+  "minimumEchoVersion": "26.11.10",
+  "maximumImports": 32,
+  "importPattern": "^[a-z0-9][a-z0-9._-]{1,78}[a-z0-9]/[a-z0-9][a-z0-9._-]{1,78}[a-z0-9]$",
+  "maximumInvocationBytes": 32768,
+  "maximumInvocationMs": 15000
+}

@@ -2,6 +2,25 @@
   "domain": "controls",
   "minimumEchoVersion": "26.10.18",
   "owner": "Typed host service adapters; native audio remains authoritative",
+  "permissions": ["widgets:control", "audio:dsp-graph-write"],
+  "actions": {
+    "audio:dsp:getGraph": {
+      "method": "echo.audio.dsp.getGraph", "permission": "audio:dsp-read", "minimumEchoVersion": "26.11.10"
+    },
+    "audio:dsp:applyGraph": {
+      "method": "echo.audio.dsp.applyGraph", "permission": "audio:dsp-graph-write",
+      "requiredPermissions": ["audio:dsp-read"], "minimumEchoVersion": "26.11.10"
+    },
+    "audio:dsp:listModules": {
+      "method": "echo.audio.dsp.listModules", "permission": "audio:dsp-read", "minimumEchoVersion": "26.11.10"
+    },
+    "companion:getDesktopWidgets": {
+      "method": "echo.companion.desktopWidgets.getState", "permission": "widgets:control", "minimumEchoVersion": "26.11.10"
+    },
+    "companion:updateDesktopWidgets": {
+      "method": "echo.companion.desktopWidgets.updateSettings", "permission": "widgets:control", "minimumEchoVersion": "26.11.10"
+    }
+  },
   "events": {
     "audio:dsp-changed": "audio:dsp-read",
     "home:changed": "home:read",

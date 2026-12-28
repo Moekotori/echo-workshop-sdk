@@ -5,7 +5,7 @@
   "title": "Harbor Cinema Lyrics",
   "description": "A cinema-stage lyrics scene that owns transport because the host mini player is hidden.",
   "settings": {
-    "lyricsPageStyle": "cinemaStage",
+    "lyricsPageStyle": "default",
     "lyricsWordHighlightEnabled": true,
     "lyricsMusicReactiveVisualsEnabled": true,
     "lyricsFontSizePx": 48,

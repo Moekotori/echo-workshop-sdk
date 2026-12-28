@@ -1,4 +1,5 @@
 /// <reference path="./echo-workshop-providers.d.ts" />
+/// <reference path="./echo-workshop-audio-analysis.d.ts" />
 /// <reference path="./echo-workshop-library.d.ts" />
 /// <reference path="./echo-workshop-lyrics-authoring.d.ts" />
 /** ECHO Workshop sandbox plug-in API v2. See echo-workshop-sdk.json for the version contract. */
@@ -238,8 +239,8 @@ interface EchoWorkshopFileExportResult {
 }
 
 type EchoWorkshopDspRackModuleId = 'equalizer' | 'convolution' | 'replayGain' | 'compressor'
-  | 'crossfeed' | 'stereoField' | 'channelMatrix' | 'channelBalance';
-type EchoWorkshopDspModuleId = EchoWorkshopDspRackModuleId | 'workshopAudioEffect';
+  | 'procedural' | 'multiband' | 'deesser' | 'crossfeed' | 'stereoField' | 'channelMatrix' | 'channelBalance';
+type EchoWorkshopDspModuleId = Exclude<EchoWorkshopDspRackModuleId, 'procedural'> | 'workshopAudioEffect';
 
 type EchoWorkshopEqFilterType = 'peaking' | 'lowShelf' | 'highShelf' | 'lowPass' | 'highPass' | 'notch';
 
@@ -378,11 +379,43 @@ interface EchoWorkshopAudioEffectState {
   vocalCutBassPreserveHz: number;
 }
 
+interface EchoWorkshopMultibandBand {
+  enabled: boolean;
+  thresholdDb: number;
+  ratio: number;
+  attackMs: number;
+  releaseMs: number;
+  makeupDb: number;
+  kneeDb: number;
+}
+interface EchoWorkshopMultibandWritableState {
+  enabled: boolean;
+  lowCrossoverHz: number;
+  highCrossoverHz: number;
+  mix: number;
+  stereoLink: number;
+  /** Complete low, mid and high band configuration when supplied. */
+  bands: [EchoWorkshopMultibandBand, EchoWorkshopMultibandBand, EchoWorkshopMultibandBand];
+}
+interface EchoWorkshopDeEsserWritableState {
+  enabled: boolean;
+  frequencyHz: number;
+  q: number;
+  thresholdDb: number;
+  ratio: number;
+  attackMs: number;
+  releaseMs: number;
+  mix: number;
+  kneeDb: number;
+  rangeDb: number;
+}
 interface EchoWorkshopDspModuleStateMap {
   equalizer: EchoWorkshopDspEqualizerState;
   convolution: EchoWorkshopDspConvolutionState;
   replayGain: EchoWorkshopDspReplayGainState;
   compressor: EchoWorkshopDspCompressorState;
+  multiband: EchoWorkshopMultibandWritableState & { gainReductionDb: number[] };
+  deesser: EchoWorkshopDeEsserWritableState & { gainReductionDb: number };
   crossfeed: EchoWorkshopDspCrossfeedState;
   stereoField: EchoWorkshopDspStereoFieldState;
   channelMatrix: EchoWorkshopDspChannelMatrixState;
@@ -395,6 +428,8 @@ interface EchoWorkshopDspWritableStateMap {
   convolution: Pick<EchoWorkshopDspConvolutionState, 'enabled' | 'trimDb'>;
   replayGain: EchoWorkshopDspReplayGainState;
   compressor: EchoWorkshopDspCompressorWritableState;
+  multiband: EchoWorkshopMultibandWritableState;
+  deesser: EchoWorkshopDeEsserWritableState;
   crossfeed: EchoWorkshopDspCrossfeedState;
   stereoField: Omit<EchoWorkshopDspStereoFieldState, 'clippingRisk'>;
   channelMatrix: Omit<EchoWorkshopDspChannelMatrixState, 'clippingRisk'>;
@@ -552,8 +587,22 @@ interface EchoWorkshopQueuePage {
   items: EchoWorkshopQueueItem[];
 }
 
+interface EchoWorkshopNextQueueIdentity { sessionId: string; revision: number; currentQueueId: string; }
+interface EchoWorkshopRecommendationContext {
+  sessionId: string; revision: number; currentQueueId: string | null; currentTrack: EchoWorkshopTrack | null;
+  repeatMode: 'off' | 'one' | 'all'; shuffleEnabled: boolean;
+  upcoming: Array<EchoWorkshopQueueItem & { queuedNext: boolean }>;
+}
+interface EchoWorkshopPreparedNextResult {
+  committed: boolean; reason?: 'stale' | 'repeat-one' | 'next-up-exists'; items: EchoWorkshopQueueItem[];
+}
+
 interface EchoWorkshopDirectSource {
-  /** Playable HTTP(S) stream URL, without embedded credentials. No platform-host blacklist. */
+  /** Public HTTP(S) artwork URL used by the host player and queue. */
+  coverUrl?: string;
+  /** Known song duration in seconds; omit for unknown or live streams. */
+  durationSeconds?: number;
+  /** HTTP(S) stream URL without embedded credentials, or a persistent echo-workshop-source reference; see persistent-sources.md. */
   url: string;
   title?: string;
   artist?: string;
@@ -562,6 +611,8 @@ interface EchoWorkshopDirectSource {
 }
 
 interface EchoWorkshopSourceTrack {
+  /** Track count when kind is collection. */
+  itemCount?: number;
   providerTrackId: string;
   title: string;
   artist?: string;
@@ -602,6 +653,8 @@ interface EchoWorkshopSourceSearchResult {
 interface EchoWorkshopSourceProviderHandlers {
   search(request: EchoWorkshopSourceSearchRequest): EchoWorkshopSourceSearchResult | Promise<EchoWorkshopSourceSearchResult>;
   resolve(request: { providerTrackId: string }): EchoWorkshopDirectSource | Promise<EchoWorkshopDirectSource>;
+  /** At most 50 sources, in request order. Omission uses sequential resolve calls. */
+  resolveMany?(request: { providerTrackIds: string[] }): EchoWorkshopDirectSource[] | Promise<EchoWorkshopDirectSource[]>;
   browse?(request: EchoWorkshopSourceBrowseRequest): EchoWorkshopSourceSearchResult | Promise<EchoWorkshopSourceSearchResult>;
   listCollection?(request: EchoWorkshopSourceCollectionRequest): EchoWorkshopSourceSearchResult | Promise<EchoWorkshopSourceSearchResult>;
 }
@@ -707,7 +760,37 @@ interface EchoWorkshopCoverCandidate {
   confidence?: number;
 }
 
+/** Declare contributes.metadataProviders[].entity to replace read-only detail text. */
+interface EchoWorkshopDetailRequest {
+  entity: 'artist' | 'album'; name: string; artist?: string; year?: number | null; force: boolean;
+}
+interface EchoWorkshopDetailInfo {
+  title: string; description: string | null; extract: string; language: string;
+  artistExtract?: string | null; sources: Array<{ label: string; url: string }>;
+  /** Max 3 sourced HTTPS images. Requires covers:read; host checks real pixels and issues a temporary hero URL. */
+  heroImages?: Array<{ url: string; sourceIndex: number }>;
+  /** Artist display facts, max 12, label 60 and value 600 characters; up to 3 source indices per fact. */
+  facts?: Array<{ label: string; value: string; sourceIndices?: number[] }>;
+  /** Max 6 relations. sourceIndex references sources; no arbitrary generated URLs. */
+  relatedArtists?: Array<{ name: string; type: string | null; sourceIndex: number }>;
+  releaseDetails?: {
+    title: string; date: string | null; country: string | null; barcode: string | null; status: string | null;
+    labels: Array<{ name: string; catalogNumber: string | null }>;
+    mediaFormats: string[]; copyrights: string[];
+  } | null;
+  /** Max 4 display editions, referenced by sourceIndex; no provider IDs or local match claims. */
+  releaseVersions?: Array<{
+    title: string; date: string | null; country: string | null; note: string | null;
+    mediaFormats: string[]; labels: string[]; catalogNumbers: string[]; trackCount: number | null;
+    barcode: string | null; status: string | null; sourceIndex: number;
+  }>;
+  /** Max 8 roles, 12 people per role. Display only; never saved as local tags. */
+  credits?: Array<{ role: string; people: Array<{ name: string; detail: string | null; trackTitle: string | null }> }>;
+}
+
 interface EchoWorkshopNetworkRequest {
+  /** remoteModels packages only. Requests trusted host consent for an exact HTTPS hostname; returns 204 without sending a request. */
+  approveHost?: boolean;
   requestId?: string;
   url: string;
   method?: 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS';
@@ -788,6 +871,8 @@ type EchoWorkshopPanelSize = 'compact' | 'comfortable' | 'wide' | 'full' | 'imme
 type EchoWorkshopPanelAttention = 'none' | 'info' | 'warning';
 
 interface EchoWorkshopPanelPresentation {
+  /** Up to 8 HTTP(S) sources shown by host chrome; only a user click opens a browser. */
+  sourceLinks?: Array<{ label: string; url: string }>;
   title: string;
   badge: string | null;
   dirty: boolean;
@@ -816,9 +901,11 @@ interface EchoWorkshopParentPage {
 
 interface EchoWorkshopUiContext {
   surface: 'runtime' | 'panel';
+  /** Host MV view activity, including MV used as the lyrics background; independent of panel visibility. */
+  mvViewActive?: boolean;
   /** Present only in a host-managed desktop runtime. */
   desktop?: { bottomInset: number };
-  panel: { id: string; placement: 'main' | 'utility' | 'sidebar' | 'home' | 'lyrics' | 'queue' | 'track-detail' | 'player' | 'page' } | null;
+  panel: { id: string; purpose?: 'mv-settings'; placement: 'main' | 'utility' | 'drawer' | 'sidebar' | 'home' | 'playlists' | 'lyrics' | 'home-widget' | 'lyrics-widget' | 'desktop-widget' | 'queue' | 'track-detail' | 'player' | 'page' } | null;
   visible: boolean;
   locale: string;
   direction: 'ltr' | 'rtl';
@@ -832,9 +919,13 @@ interface EchoWorkshopUiContext {
 
 type EchoWorkshopCommandInput = Record<string, string | number | boolean | null>;
 
+type EchoWorkshopExtensionKind = 'command' | 'page' | 'panel' | 'agent' | 'source-provider' | 'lyrics-provider' | 'metadata-provider'
+  | 'cover-provider' | 'theme-preset' | 'track-action' | 'main-menu' | 'column' | 'player-action' | 'settings';
+type EchoWorkshopExtensionJson = null | boolean | number | string | EchoWorkshopExtensionJson[] | { [key: string]: EchoWorkshopExtensionJson };
+
 interface EchoWorkshopExtension {
   key: string;
-  kind: 'command' | 'page';
+  kind: EchoWorkshopExtensionKind;
   id: string;
   title: string;
   description: string | null;
@@ -843,15 +934,24 @@ interface EchoWorkshopExtension {
   ready: boolean;
   hasParameters: boolean;
   requiresConfirmation: boolean;
+  pluginVersion: string;
+  sourceId: string;
+  itemId: string;
+  placement: string | null;
+  launchable: boolean;
+  invokeKey?: string;
 }
 
 interface EchoWorkshopApi {
   extensions: {
-    /** Visible commands and native pages from enabled plug-ins; requires extensions:read. No file paths or settings. */
-    list(query?: { page?: number; pageSize?: number; search?: string; kind?: 'command' | 'page' }): Promise<EchoWorkshopPage<EchoWorkshopExtension>>;
+    /** Defaults to commands and native pages. Use scope: 'all' or a specific kind for other contributions. */
+    list(query?: { page?: number; pageSize?: number; search?: string; kind?: EchoWorkshopExtensionKind;
+      scope?: 'all'; pluginId?: string; exported?: boolean }): Promise<EchoWorkshopPage<EchoWorkshopExtension>>;
     /** Requires extensions:launch. Uses host forms/confirmation and lazy runtime startup.
      * Resolves when the launch is accepted; it does not return the target command's result. */
     launch(key: string): Promise<null>;
+    /** Plug-in only. Requires extensions:invoke, an import declaration and the current invokeKey of an exported command. */
+    invoke(key: string, input?: EchoWorkshopExtensionJson): Promise<EchoWorkshopExtensionJson>;
     onChanged(handler: (payload: { revision: number }) => unknown): EchoWorkshopUnsubscribe;
   };
   /** Package-local URLs work in plugin panels and full UI runtimes. No host paths or external URLs. */
@@ -898,6 +998,9 @@ interface EchoWorkshopApi {
     list(): ReadonlyArray<EchoWorkshopRegisteredCommand>;
   };
   events: {
+    /** Sent only to the frame preparing this collection; processed counts staged or skipped source entries. */
+    on(eventName: 'sources:collection-progress', handler: (progress: { providerId: string; collectionId: string;
+      stage: 'reading' | 'resolving' | 'writing' | 'committing' | 'starting'; page: number; processed: number; total: number | null }) => unknown): EchoWorkshopUnsubscribe;
     on(eventName: 'window:maximized-changed' | 'window:fullscreen-changed', handler: (value: boolean) => unknown): EchoWorkshopUnsubscribe;
     on(eventName: 'extensions:changed', handler: (payload: { revision: number }) => unknown): EchoWorkshopUnsubscribe;
     /** Available in full UI runtimes; sampledAtMs is the host monotonic browser time. */
@@ -934,6 +1037,7 @@ interface EchoWorkshopApi {
     onCommand(handler: (command: EchoWorkshopMediaSessionCommand) => unknown): EchoWorkshopUnsubscribe;
   };
   companion: {
+    desktopWidgets: EchoWorkshopDesktopWidgetsApi;
     /** Full shell themes may declare companion:control for these actions and state events. */
     /** Local companion windows. Requires `companion:control`. Bounds and file paths are omitted. */
     desktopLyrics: {
@@ -1069,6 +1173,30 @@ interface EchoWorkshopApi {
     /** Full current local file, pre-DSP mono downmix. One on-demand analysis; may take up to 60s.
      * Bytes are time-major, 0..255 maps linearly to -100..0 dBFS; aggregate is peak per cell.
      * Rejects on track change, unavailable resources/decoder, remote tracks or revoked permission. */
+    readAnalysis(subscriptionId: string): Promise<EchoWorkshopLiveAudioFrame>;
+    unsubscribeAnalysis(subscriptionId: string): Promise<null>;
+    getOutputAnalysis(options?: EchoWorkshopLiveAudioOptions): Promise<EchoWorkshopLiveAudioFrame>;
+    subscribeAnalysis(options: EchoWorkshopLiveAudioOptions, handler: (frame: EchoWorkshopLiveAudioFrame) => unknown | Promise<unknown>, onError: (error: Error) => unknown | Promise<unknown>): Promise<EchoWorkshopLiveAudioSubscription>;
+    subscribeOutputAnalysis(options: EchoWorkshopOutputAnalysisOptions, handler: (frame: EchoWorkshopOutputAnalysisFrame) => unknown | Promise<unknown>, onError: (error: Error) => unknown | Promise<unknown>): Promise<EchoWorkshopOutputAnalysisLease & {unsubscribe(): Promise<void>}>;
+    readOutputAnalysis(subscriptionId: string): Promise<EchoWorkshopOutputAnalysisFrame>;
+    unsubscribeOutputAnalysis(subscriptionId: string): Promise<null>;
+    subscribeMeasurements(options: EchoWorkshopMeasurementOptions, handler: (frame: EchoWorkshopMeasurementFrame) => unknown | Promise<unknown>, onError: (error: Error) => unknown | Promise<unknown>): Promise<EchoWorkshopMeasurementLease & {unsubscribe(): Promise<void>}>;
+    readMeasurements(subscriptionId:string):Promise<EchoWorkshopMeasurementFrame>;
+    resetMeasurements(subscriptionId:string):Promise<null>;
+    unsubscribeMeasurements(subscriptionId:string):Promise<null>;
+    getAnalysisAvailability():Promise<EchoWorkshopAnalysisAvailability>;
+    subscribeFileAnalysis(options:EchoWorkshopFileAnalysisOptions,handler:(frame:EchoWorkshopFileAnalysisFrame)=>unknown|Promise<unknown>,onError:(error:Error)=>unknown|Promise<unknown>):Promise<EchoWorkshopFileAnalysisLease & {unsubscribe():Promise<void>;update(options:EchoWorkshopFileAnalysisOptions):Promise<EchoWorkshopFileAnalysisLease>}>;
+    readFileAnalysis(subscriptionId:string):Promise<EchoWorkshopFileAnalysisFrame>;
+    updateFileAnalysis(subscriptionId:string,options:EchoWorkshopFileAnalysisOptions):Promise<EchoWorkshopFileAnalysisLease>;
+    unsubscribeFileAnalysis(subscriptionId:string):Promise<null>;
+    getAnalysisCapabilities(): Promise<EchoWorkshopAudioAnalysisCapabilities>;
+    negotiateAnalysis(options: EchoWorkshopAudioAnalysisRequest, alternatives?: EchoWorkshopAudioAnalysisRequest['config'][]): Promise<EchoWorkshopAudioAnalysisNegotiation>;
+    analyze(options: EchoWorkshopAudioAnalysisRequest): Promise<EchoWorkshopAudioAnalysisResult>;
+    getWaveformOverview(options: EchoWorkshopWaveformOverviewRequest): Promise<EchoWorkshopAudioAnalysisResult>;
+    openAnalysisTask(options: EchoWorkshopAudioRangeRequest): Promise<EchoWorkshopAudioRangeTask>;
+    readAnalysisTask(taskId: string): Promise<EchoWorkshopAudioRangeChunk>;
+    cancelAnalysisTask(taskId: string): Promise<null>;
+    releaseAnalysis(): Promise<null>;
     getSpectrogram(options: { trackId: string }): Promise<EchoWorkshopSpectrogram>;
     transition: {
       registerProvider(id: string, meta: { name?: string }, provider: EchoWorkshopTransitionProvider): Promise<() => Promise<void>>;
@@ -1077,6 +1205,11 @@ interface EchoWorkshopApi {
       onChanged(handler: (change: null) => unknown): EchoWorkshopUnsubscribe;
       /** Full shell themes may declare audio:dsp-read / audio:dsp-write for built-in rack modules.
        * workshopAudioEffect remains tied to a verified plug-in identity. Native entitlement and mode checks still apply. */
+      listModules(): Promise<EchoWorkshopDspModuleId[]>;
+      /** audio:dsp-read. Reads the saved rack configuration. */
+      getGraph(): Promise<EchoWorkshopDspGraph>;
+      /** audio:dsp-read + audio:dsp-graph-write. Applies a complete graph using its read revision. */
+      applyGraph(graph: EchoWorkshopDspGraph): Promise<EchoWorkshopDspGraph>;
       getModule<T extends EchoWorkshopDspModuleId>(moduleId: T): Promise<EchoWorkshopDspModuleStateMap[T]>;
       setModule<T extends EchoWorkshopDspModuleId>(moduleId: T, state: Partial<EchoWorkshopDspWritableStateMap[T]>): Promise<EchoWorkshopDspModuleStateMap[T]>;
       getRackOrder(): Promise<EchoWorkshopDspRackModuleId[]>;
@@ -1097,6 +1230,12 @@ interface EchoWorkshopApi {
     get(): Promise<EchoWorkshopQueueSnapshot>;
     /** Bounded access beyond the 500-item snapshot; requires ECHO 26.10.18. */
     getPage(query?: EchoWorkshopQueuePageQuery): Promise<EchoWorkshopQueuePage>;
+    /** Core-backed bounded context, including four upcoming occurrences. Requires supporting ECHO build. */
+    recommendationContext(): Promise<EchoWorkshopRecommendationContext>;
+    /** At most three local tracks. Atomic identity check; never starts or interrupts playback. */
+    prepareNext(input: { identity: EchoWorkshopNextQueueIdentity; trackIds: string[] }): Promise<EchoWorkshopPreparedNextResult>;
+    /** Removes specified pending next-up occurrences only; current audio is protected. */
+    cancelPrepared(input: { identity: EchoWorkshopNextQueueIdentity; queueIds: string[] }): Promise<EchoWorkshopPreparedNextResult>;
     playTrack(trackId: string, queueTrackIds?: string[]): Promise<EchoWorkshopTrackActionResult>;
     enqueueTrack(trackId: string): Promise<EchoWorkshopTrackActionResult>;
     playItem(queueId: string): Promise<null>;
@@ -1119,6 +1258,9 @@ interface EchoWorkshopApi {
     search(providerId: string, request: Partial<EchoWorkshopSourceSearchRequest>): Promise<EchoWorkshopSourceSearchResult>;
     browse(providerId: string, request?: EchoWorkshopSourceBrowseRequest): Promise<EchoWorkshopSourceSearchResult>;
     listCollection(providerId: string, collectionId: string, request?: EchoWorkshopSourceBrowseRequest): Promise<EchoWorkshopSourceSearchResult>;
+    /** Pages into Core's disk queue. progressive starts after the selected batch commits; cancellation retains committed batches. */
+    playCollection(providerId: string, collectionId: string, options?: { title?: string; startTrackId?: string; progressive?: boolean }): Promise<null>;
+    cancelCollection(): Promise<null>;
     resolve(providerId: string, providerTrackId: string): Promise<EchoWorkshopDirectSource>;
   };
   agents: {
@@ -1143,6 +1285,7 @@ interface EchoWorkshopApi {
   };
   metadata: EchoWorkshopMetadataWorkflows & {
     registerProvider(id: string, metadata: { title: string }, handler: (request: { track: EchoWorkshopTrack }, context: { providerId: string; signal: AbortSignal }) => { candidates: EchoWorkshopMetadataCandidate[] } | Promise<{ candidates: EchoWorkshopMetadataCandidate[] }>): void;
+    registerProvider(id: string, metadata: { title: string }, handler: (request: EchoWorkshopDetailRequest, context: { providerId: string; signal: AbortSignal }) => EchoWorkshopDetailInfo | Promise<EchoWorkshopDetailInfo>): void;
   };
   covers: EchoWorkshopCoversWorkflows & {
     registerProvider(id: string, metadata: { title: string }, handler: (request: { track: EchoWorkshopTrack }, context: { providerId: string; signal: AbortSignal }) => { candidates: EchoWorkshopCoverCandidate[] } | Promise<{ candidates: EchoWorkshopCoverCandidate[] }>): void;
@@ -1155,6 +1298,32 @@ interface EchoWorkshopApi {
     onChanged(handler: (values: Record<string, string | number | boolean | null>) => unknown): EchoWorkshopUnsubscribe;
   };
   storage: {
+    files: {
+      get(key: string): Promise<unknown>;
+      set(key: string, value: unknown): Promise<null>;
+      remove(key: string): Promise<null>;
+      records: EchoWorkshopApi['storage']['records'];
+      cache: EchoWorkshopApi['storage']['cache'];
+      locations: {
+        get(): Promise<{ data: { directory: string; file: string; ready: boolean }; cache: { directory: string; file: string; ready: boolean } }>;
+        choose(kind: 'data' | 'cache', mode: 'move' | 'use'): Promise<{ canceled?: boolean; data?: { directory: string; file: string; ready: boolean }; cache?: { directory: string; file: string; ready: boolean } }>;
+      };
+    };
+    /** Async per-record cache, isolated by source/item/plugin. Never use for credentials. */
+    records: {
+      get(bucket: string, key: string): Promise<{ value: unknown; summary: unknown; revision: number } | null>;
+      list(bucket: string, options: { limit: number; before?: number }): Promise<{ items: { key: string; summary: unknown; revision: number }[]; nextCursor: number | null }>;
+      set(bucket: string, key: string, value: unknown, summary: unknown, limits: { maxEntries: number; maxBytes: number }, expectedRevision?: number | null): Promise<{ revision: number }>;
+      remove(bucket: string, key: string, expectedRevision?: number): Promise<null>;
+    };
+    cache: {
+      get<T = unknown>(bucket: string, key: string): Promise<T | null>;
+      /** Atomically stores and evicts oldest accessed records to satisfy both budgets. */
+      set(bucket: string, key: string, value: unknown, limits: { maxEntries: number; maxBytes: number; expiresAt: number; ifAbsent?: boolean }): Promise<boolean>;
+      remove(bucket: string, key: string): Promise<null>;
+    };
+    /** Whether this declared activationStorageKey uses host-owned encrypted storage. */
+    isSecure(key: string): Promise<boolean>;
     get<T = unknown>(key: string): Promise<T | null>;
     set(key: string, value: unknown): Promise<null>;
     remove(key: string): Promise<null>;
@@ -1193,6 +1362,8 @@ interface EchoWorkshopApi {
     getParentPage(): Promise<EchoWorkshopParentPage>;
     /** Updates only the host-owned shell around the current panel. Background runtimes are rejected. */
     setPanelPresentation(presentation: Partial<EchoWorkshopPanelPresentation>): Promise<EchoWorkshopPanelPresentation>;
+    /** Open an HTTP(S) URL already registered in this visible panel's sourceLinks, following a user click. Background runtimes reject. */
+    openSourceLink(url: string): Promise<null>;
     /**
      * Opens one of this plug-in's declared panels. Background runtimes may call this so
      * `playerBarActions` and dock commands can show a panel. Pass a panel id to open it

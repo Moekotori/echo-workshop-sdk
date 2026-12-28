@@ -5,7 +5,7 @@ import { constants as fsConstants, createReadStream } from 'node:fs';
 import { access, cp, lstat, mkdir, readFile, readdir, watch, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { officialExampleProjects, createCustomizeGuide, createGitignore } from '../lib/author-guide.mjs';
+import { officialExampleProjects, createCustomizeGuide, createGitignore, createAgentGuide } from '../lib/author-guide.mjs';
 import { addAuthorFeature, featureOptions } from '../lib/author-features.mjs';
 import {
   addLyricsSlot,
@@ -43,6 +43,7 @@ import { resolveRecipe, workshopRecipes } from '../lib/recipes.mjs';
 import { buildQualityReport } from '../lib/quality-report.mjs';
 import { startMockHost, testWorkshopItem } from '../lib/mock-host.mjs';
 import { createDebouncedRunner, isGeneratedWorkshopChange } from '../lib/watch-utils.mjs';
+import { collectWorkshopSourceFiles } from '../lib/source-files.mjs';
 import { validateWorkshopNetworkDeclaration } from '../lib/network-policy.mjs';
 import { validateNativeShellEntry } from '../lib/native-shell.mjs';
 import { createListingPreviewPng } from '../lib/preview-png.mjs';
@@ -84,6 +85,8 @@ const idPattern = /^[a-z0-9](?:[a-z0-9._-]{1,78}[a-z0-9])?$/u;
 const sha256Pattern = /^[a-f0-9]{64}$/u;
 const pluginPackageLimits = JSON.parse(await readFile(resolve(sdkRoot, 'contracts', 'plugin-package-limits.json'), 'utf8'));
 const pluginApiContract = JSON.parse(await readFile(resolve(sdkRoot, 'contracts', 'plugin-api.json'), 'utf8'));
+const extensionsContract = JSON.parse(await readFile(resolve(sdkRoot, 'contracts', 'extensions.json'), 'utf8'));
+const extensionImportPattern = new RegExp(extensionsContract.importPattern, 'u');
 const maximumPluginPackageBytes = pluginPackageLimits.maximumPackageBytes ?? Infinity;
 const maximumPluginFiles = pluginPackageLimits.maximumFiles ?? Infinity;
 const maximumPluginFileBytes = pluginPackageLimits.maximumFileBytes ?? Infinity;
@@ -98,7 +101,7 @@ const maximumNativeShellFiles = nativeShellLimits.maximumFiles ?? Infinity;
 const maximumNativeShellFileBytes = nativeShellLimits.maximumFileBytes;
 const allowedNativeShellExtensions = new Set(nativeShellLimits.supportedAssetExtensions);
 const previewPng = createListingPreviewPng();
-const booleanFlags = new Set(['json', 'warn-only', 'help']);
+const booleanFlags = new Set(['json', 'warn-only', 'help', 'exported', 'optional']);
 
 const fail = (message) => { throw new Error(message); };
 const normalizeText = (value, field, maximum) => {
@@ -172,26 +175,6 @@ const writeRelativeFiles = async (root, files) => {
   }
 };
 
-const collectSourceFiles = async (root, current = root) => {
-  const output = [];
-  for (const entry of await readdir(current, { withFileTypes: true })) {
-    const path = resolve(current, entry.name);
-    if (entry.isSymbolicLink()) fail(`Source symlink is not allowed: ${entry.name}`);
-    if (entry.isDirectory()) { output.push(...await collectSourceFiles(root, path)); continue; }
-    if (!entry.isFile()) fail(`Special source file is not allowed: ${entry.name}`);
-    const relativePath = toSlash(relative(root, path));
-    if (!allowedSourceExtensions.has('*') && !allowedSourceExtensions.has(extname(relativePath).toLowerCase())) fail(`Unsupported source file: ${relativePath}`);
-    let content;
-    try { content = new TextDecoder('utf-8', { fatal: true }).decode(await readFile(path)); }
-    catch { fail(`Source must be UTF-8 text; put binary payloads in the content directory: ${relativePath}`); }
-    if (Buffer.byteLength(content) > maximumPluginFileBytes) {
-      fail(`Source file exceeds ${maximumPluginFileBytes} bytes: ${relativePath}`);
-    }
-    output.push({ path: relativePath, content });
-  }
-  return output.sort((left, right) => left.path.localeCompare(right.path));
-};
-
 const collectContentInventory = async (root, current = root, kind = null) => {
   const output = [];
   for (const entry of await readdir(current, { withFileTypes: true })) {
@@ -224,7 +207,10 @@ const validatePackage = (value, expectedId, expectedApiVersion) => {
   if (manifest.id !== expectedId || !idPattern.test(manifest.id)) fail('Plug-in id must match the outer manifest');
   if (!versionPattern.test(manifest.version) || ![1, 2].includes(manifest.apiVersion)) fail('Plug-in version or apiVersion is unsupported');
   if (expectedApiVersion !== undefined && manifest.apiVersion !== expectedApiVersion) fail('Inner and outer plug-in apiVersion must match');
-  if (!isSafeRelativePath(manifest.entry) || !Array.isArray(value.files) || value.files.length < 1 || value.files.length > maximumPluginFiles) fail('Plug-in entry or files are invalid');
+  const stylesOnly = manifest.entry === undefined && !manifest.panel && !manifest.trustedEntry
+    && (manifest.permissions ?? []).length === 0 && Array.isArray(manifest.contributes?.lyricsStyles)
+    && manifest.contributes.lyricsStyles.length > 0 && Object.keys(manifest.contributes).every(key => key === 'lyricsStyles');
+  if ((!stylesOnly && !isSafeRelativePath(manifest.entry)) || !Array.isArray(value.files) || value.files.length < 1 || value.files.length > maximumPluginFiles) fail('Plug-in entry or files are invalid');
   const paths = new Set();
   for (const file of value.files) {
     if (!file || !isSafeRelativePath(file.path) || typeof file.content !== 'string'
@@ -234,12 +220,30 @@ const validatePackage = (value, expectedId, expectedApiVersion) => {
     if (paths.has(key)) fail(`Duplicate plug-in file: ${file.path}`);
     paths.add(key);
   }
-  if (!paths.has(manifest.entry.toLowerCase())) fail('Plug-in entry is not packaged');
+  if (!stylesOnly && !paths.has(manifest.entry.toLowerCase())) fail('Plug-in entry is not packaged');
+  for (const style of manifest.contributes?.lyricsStyles ?? []) {
+    if (!isSafeRelativePath(style.css) || !paths.has(style.css.toLowerCase())) fail('Lyrics stylesheet is not packaged');
+  }
   for (const command of manifest.contributes?.commands ?? []) {
     if (command.timeoutMs !== undefined && (!Number.isInteger(command.timeoutMs) || command.timeoutMs < 1
       || command.timeoutMs > pluginApiContract.commandExecution.maximumTimeoutMs)) fail('Command timeoutMs is outside the host timer range');
+    if (command.exported !== undefined && typeof command.exported !== 'boolean'
+      || command.exported && (command.confirm || command.parameters?.length)) fail('Exported commands cannot have a host form or confirmation');
   }
   const permissions = Array.isArray(manifest.permissions) ? manifest.permissions : [];
+  const imports = manifest.extensionImports;
+  if (imports !== undefined && (!permissions.includes('extensions:invoke')
+    || !Array.isArray(imports) || imports.length < 1 || imports.length > extensionsContract.maximumImports
+    || new Set(imports).size !== imports.length || imports.some(item => typeof item !== 'string' || !extensionImportPattern.test(item)))) {
+    fail('Invalid extensionImports declaration');
+  }
+  for (const panel of manifest.contributes?.panels ?? []) {
+    if (panel.placement !== 'desktop-widget') continue;
+    if (!permissions.includes('window:desktop-widget') || !isSafeRelativePath(panel.path)
+      || extname(panel.path).toLowerCase() !== '.html' || !paths.has(panel.path.toLowerCase())) {
+      fail('Desktop widgets require window:desktop-widget and a packaged HTML panel');
+    }
+  }
   const trustedEntry = typeof manifest.trustedEntry === 'string' ? manifest.trustedEntry.trim() : '';
   if (permissions.includes('system:full') !== Boolean(trustedEntry)) {
     fail('system:full and manifest.trustedEntry must be declared together');
@@ -308,22 +312,26 @@ const syncProject = async (rootInput) => {
   const manifest = await readJson(manifestPath);
   let packagedPaths;
   let needsCurrentHost = false;
+  let needsExtensionsHost = false;
   if (manifest.content?.kind === 'plugin-package') {
-    const sourceFiles = await collectSourceFiles(resolve(root, 'src'));
+    const sourceFiles = await collectWorkshopSourceFiles(resolve(root, 'src'), { maximumFileBytes: maximumPluginFileBytes, allowedExtensions: allowedSourceExtensions });
     const existingPackage = await readJson(projectPath(contentRoot, manifest.content.entry, 'content.entry'));
     const packageValue = { ...existingPackage, files: sourceFiles };
     validatePackage(packageValue, manifest.id, manifest.compatibility?.pluginApiVersion);
     packagedPaths = new Set(sourceFiles.map(file => file.path.toLowerCase()));
     needsCurrentHost = (packageValue.manifest.contributes?.commands ?? []).some(command => command.timeoutMs !== undefined);
+    needsExtensionsHost = packageValue.manifest.permissions?.includes('extensions:invoke')
+      || (packageValue.manifest.contributes?.commands ?? []).some(command => command.exported === true);
     await writeJson(projectPath(contentRoot, manifest.content.entry, 'content.entry'), packageValue);
   }
   const inventory = await collectContentInventory(contentRoot, contentRoot, manifest.content?.kind);
   if (packagedPaths) needsCurrentHost ||= inventory.some(file => file.path.toLowerCase() !== manifest.content.entry.toLowerCase()
     && !file.path.toLowerCase().startsWith('assets/') && !packagedPaths.has(file.path.toLowerCase()));
+  const minimumVersion = needsExtensionsHost ? extensionsContract.minimumEchoVersion : needsCurrentHost ? '26.10.18' : null;
   await writeJson(manifestPath, {
     ...manifest,
-    ...(needsCurrentHost && !isEchoVersionAtLeast(manifest.compatibility.minEchoVersion, '26.10.18')
-      ? { compatibility: { ...manifest.compatibility, minEchoVersion: '26.10.18' } } : {}),
+    ...(minimumVersion && !isEchoVersionAtLeast(manifest.compatibility.minEchoVersion, minimumVersion)
+      ? { compatibility: { ...manifest.compatibility, minEchoVersion: minimumVersion } } : {}),
     files: inventory,
   });
   return validateProject(root);
@@ -335,12 +343,17 @@ Template: \`${kind}\`${preset ? ` / preset \`${preset}\`` : ''}.
 
 Edit \`${kind === 'plugin-package' ? (preset === fullTrustPluginPreset ? 'src/plugin.js and src/trusted.mjs' : 'src/plugin.js') : `content/${entryPath}`}\`, then run \`npm run next\` to see what the host still allows. \`add\`, \`set\` and \`scaffold\` keep customizing without rewriting the whole file.
 
-Use your own Node 20+ environment and install or build any third-party dependencies yourself. ECHO Workshop Authoring Studio checks, previews and publishes the verified package; it does not provision or manage an author development environment.
+Use your own IDE and Node 20+ environment to develop and build third-party dependencies. Run \`npm run check\`, then import this project in ECHO Workshop for a real local trial. IDE and Codex guidance is in \`AGENTS.md\`.
 
 Packaged CSS must be scoped to \`html[data-workshop-theme-pack="<id>"]\`. A stylesheet or runtime theme should declare \`minEchoVersion\` ${stylesheetMinEchoVersion} or newer.
 
-Open the project in ECHO Workshop Authoring Studio to publish. These local commands never upload anything.
+In ECHO Workshop, choose Upload plug-in and select this project folder. To update, choose Update plug-in, select the existing item and this project. Current SDK plug-in sources are synchronized into an isolated upload copy. These local commands never upload anything.
 `;
+
+const ensureProjectAgentGuide = async (root, kind, entryPath) => {
+  try { await writeFile(resolve(root, 'AGENTS.md'), createAgentGuide(kind, entryPath), { encoding: 'utf8', flag: 'wx' }); }
+  catch (error) { if (error.code !== 'EEXIST') throw error; }
+};
 
 const sdkPackageVersion = async () => {
   const descriptor = await readJson(resolve(sdkRoot, 'echo-workshop-sdk.json'));
@@ -504,6 +517,7 @@ const initProject = async (rootInput, options) => {
   await writeFile(resolve(root, 'README.md'), createProjectReadme(title, kind, preset, entryPath), 'utf8');
   await writeFile(resolve(root, 'CUSTOMIZE.md'), createCustomizeGuide(kind, preset, id), 'utf8');
   await writeFile(resolve(root, '.gitignore'), createGitignore(), 'utf8');
+  await ensureProjectAgentGuide(root, kind, entryPath);
   return { ...await syncProject(root), kind, preset };
 };
 
@@ -539,23 +553,48 @@ const addToProject = async (rootInput, options, positional) => {
   const capability = options.get('capability') ?? (positional[2] === 'capability' ? positional[3] : null);
   const color = options.get('color') ?? (positional[2] === 'color' ? positional[3] : null);
   const permission = options.get('permission') ?? (positional[2] === 'permission' ? positional[3] : null);
+  const dependency = options.get('dependency');
+  const commandImport = options.get('import-command');
   let nextEntry = current.entry;
   let change = '';
   let featureMinVersion = null;
-  if (featureOptions.some(name => options.has(name)) && [slot, capability, color, permission].some(Boolean)) {
+  const hasFeature = featureOptions.some(name => options.has(name));
+  if ([hasFeature, slot, capability, color, permission, dependency, commandImport].filter(Boolean).length > 1) {
     fail('Add one feature or capability per command');
   }
-  if (featureOptions.some(name => options.has(name))) {
+  if (dependency) {
+    const range = options.get('range');
+    if (!/^[1-9]\d{0,19}$/u.test(dependency) || range !== undefined
+      && (range.length > 48 || range !== '*' && !versionPattern.test(range.replace(/^(?:\^|~|>=|<=|>|<)/u, '')))) fail('Invalid Workshop dependency id or version range');
+    const dependencies = current.manifest.dependencies ?? [];
+    if (dependencies.some(item => (typeof item === 'string' ? item : item.itemId) === dependency)) fail('Dependency already declared');
+    await writeJson(resolve(current.contentRoot, manifestFileName), {
+      ...current.manifest, dependencies: [...dependencies, { itemId: dependency,
+        ...(range !== undefined ? { versionRange: range } : {}), ...(options.has('optional') ? { optional: true } : {}) }],
+    });
+    return { ...await syncProject(current.root), change: `Added dependency ${dependency}` };
+  }
+  if (commandImport) {
+    if (kind !== 'plugin-package' || !extensionImportPattern.test(commandImport)) fail('Use --import-command with plugin-id/command-id in a plug-in project');
+    const extensionImports = current.entry.manifest.extensionImports ?? [];
+    if (extensionImports.length >= extensionsContract.maximumImports || extensionImports.includes(commandImport)) fail('Command import already declared or import limit reached');
+    const permissions = [...new Set([...(current.entry.manifest.permissions ?? []), 'extensions:read', 'extensions:invoke'])];
+    nextEntry = { ...current.entry, manifest: { ...current.entry.manifest, permissions, extensionImports: [...extensionImports, commandImport] } };
+    featureMinVersion = extensionsContract.minimumEchoVersion;
+    change = `Imported command ${commandImport}`;
+  } else if (hasFeature) {
     const feature = await addAuthorFeature(current, options, projectPath);
     nextEntry = feature.entry; change = feature.change;
     featureMinVersion = feature.minEchoVersion;
   } else if (slot) {
     if (kind !== 'lyrics-style') fail('Slots can only be added to lyrics-style projects');
     nextEntry = addLyricsSlot(current.entry, slot);
+    if (slot.startsWith('widget-')) featureMinVersion = '26.11.10';
     change = `Added lyrics slot ${slot}`;
   } else if (capability) {
     if (kind !== 'theme') fail('Capabilities can only be added to theme UI runtimes');
     nextEntry = addRuntimeCapability(current.entry, capability);
+    if (capability === 'widgets:control' || capability === 'audio:dsp-graph-write') featureMinVersion = '26.11.10';
     change = `Added UI capability ${capability}`;
   } else if (color) {
     if (kind !== 'visualizer-preset') fail('Colors can only be added to visualizer palettes');
@@ -564,9 +603,10 @@ const addToProject = async (rootInput, options, positional) => {
   } else if (permission) {
     if (kind !== 'plugin-package') fail('Permissions can only be added to plug-in packages');
     nextEntry = addPluginPermission(current.entry, permission);
+    if (permission === 'widgets:control' || permission === 'audio:dsp-graph-write') featureMinVersion = '26.11.10';
     change = `Added plug-in permission ${permission}`;
   } else {
-    fail('add needs --command, --page, --sidebar, --setting, --menu-action, --player-action, --track-action, --slot, --capability, --color or --permission');
+    fail('add needs --command, --page, --sidebar, --widget, --desktop-wall, --setting, --menu-action, --player-action, --track-action, --slot, --capability, --color or --permission');
   }
   await writeJson(projectPath(current.contentRoot, current.manifest.content.entry, 'content.entry'), nextEntry);
   if (featureMinVersion && !isEchoVersionAtLeast(current.manifest.compatibility.minEchoVersion, featureMinVersion)) {
@@ -723,6 +763,9 @@ const copyOfficialExample = async (name, destinationInput) => {
   if ((await readdir(destination)).length > 0) fail('Target directory must be empty');
   await cp(resolve(sdkRoot, 'examples', example.name), destination, { recursive: true });
   await copyPortableSdk(resolve(destination, '.echo-sdk'));
+  const project = await readJson(resolve(destination, projectFileName));
+  const manifest = await readJson(projectPath(destination, `${project.contentDirectory}/${manifestFileName}`, 'manifest'));
+  await ensureProjectAgentGuide(destination, manifest.content.kind, manifest.content.entry);
   return { ...example, root: destination };
 };
 
@@ -803,6 +846,7 @@ const fixProject = async (rootInput) => {
   );
   await restoreDocFile('CUSTOMIZE.md', createCustomizeGuide(kind, preset, manifest.id), 'Restored CUSTOMIZE.md.');
   await restoreDocFile('.gitignore', createGitignore(), 'Restored .gitignore for authoring leftovers.');
+  await ensureProjectAgentGuide(root, kind, manifest.content.entry);
   const synced = await syncProject(root);
   changes.push(`Synced ${synced.files} content file(s).`);
   return { ...synced, changes };

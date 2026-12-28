@@ -1,0 +1,83 @@
+{
+  "minimumEchoVersion": "26.11.10",
+  "sizes": {
+    "nowPlaying": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "output": [
+      "small",
+      "medium"
+    ],
+    "audioFormat": [
+      "small"
+    ],
+    "listening": [
+      "small",
+      "medium"
+    ],
+    "sleepTimer": [
+      "small"
+    ],
+    "lyrics": [
+      "small",
+      "medium"
+    ],
+    "streak": [
+      "medium"
+    ],
+    "upNext": [
+      "medium"
+    ],
+    "recentlyAdded": [
+      "small",
+      "medium"
+    ],
+    "rediscover": [
+      "small",
+      "medium"
+    ],
+    "albumOfDay": [
+      "small",
+      "large"
+    ],
+    "topArtists": [
+      "medium"
+    ],
+    "onThisDay": [
+      "medium"
+    ],
+    "listeningClock": [
+      "small"
+    ],
+    "library": [
+      "small"
+    ],
+    "controls": [
+      "small"
+    ],
+    "playlist": [
+      "medium"
+    ],
+    "queueProgress": [
+      "small"
+    ],
+    "listeningRings": [
+      "small"
+    ],
+    "topTracks": [
+      "medium"
+    ],
+    "yearInMusic": [
+      "medium"
+    ],
+    "nowClock": [
+      "small",
+      "medium"
+    ],
+    "freshness": [
+      "small"
+    ]
+  }
+}

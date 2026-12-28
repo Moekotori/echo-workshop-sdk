@@ -57,6 +57,27 @@
 `scene.hostChrome.backButton` 可设 `sizePx: 32–80`、`borderRadiusPx: 0–40`、`color / backgroundColor / borderColor`。
 播放按钮槽的 `options.controlAccent` 可改内部强调色。无需为自己的包修改 ECHO CSS；旧官方包的历史覆盖保留兼容。
 
+## 歌词小组件
+
+ECHO 26.11.10 起，声明式场景可以摆放宿主原生小组件。使用现有的 `type: "slot"`，在外层节点的 `style` 中设定位置和大小。
+
+| 槽位 | 组件 |
+| --- | --- |
+| `widget-line-progress` | 歌词行进度 |
+| `widget-next-line` | 下一句提示 |
+| `widget-song-map` | 歌曲结构图 |
+| `widget-density` | 歌词密度 |
+| `widget-line-timecode` | 当前行时间码 |
+| `widget-ring-spectrum` | 环形频谱 |
+| `widget-spectrum-rail` | 频谱轨 |
+| `widget-spectrum-matrix` | 点阵频谱 |
+
+```sh
+echo-workshop-sdk add . --slot widget-line-progress
+```
+
+前五种需要有时间轴的歌词，频谱沿用 ECHO 的播放和渲染预算。文字、图片和动图使用场景已有的 `text` 和 `image` 节点。图片随作品打包并列入 manifest。纯设置型歌词作品可选 `lyricsPageStyle: "visualNovel"` 等内置版式。
+
 ## 代码模式和同步
 
 P0/P1 创作接口已接入源码：本地歌词时间轴、显示偏好、共享封面配色、样式独立设置、布局避让、渲染预算和当前曲偏移调整。完整方法、权限、类型和生命周期示例见 [歌词样式接口](./lyrics-authoring-interfaces.md)。这些方法需要包含实现的宿主，源码接入不表示 SDK 已远端发布。
@@ -78,16 +99,16 @@ P0/P1 创作接口已接入源码：本地歌词时间轴、显示偏好、共�
 新增协议 1 消息（shell 也支持歌词变化和时钟）：
 
 - `init.features`: `lyrics-events`、`clock`，用于能力探测。
-- `echo:workshop-ui:lyrics`: `{trackId, revision, lyrics}`。只在当前曲或歌词版本改变、重新握手时发送整份有界文档。同曲重新匹配/删除也会更新。
+- `echo:workshop-ui:lyrics`: `{trackId, revision, lyrics}`。只在当前曲或歌词版本改变、重新握手时发送当前曲文档。同曲重新匹配/删除也会更新。
 - `echo:workshop-ui:clock`: `{clock, motion}`。只读宿主状态锚点，最多约 10 Hz；隐藏窗口降频。`clock` 有曲目 ID、状态、秒进度、时长、播放速度、generation 及 `sampledAtMs`。
 - `echo:workshop-ui:ping`: 回 `echo:workshop-ui:pong`。渲染失败主动发 `echo:workshop-ui:error`。
 
 `sampledAtMs` 与子页面 `performance.timeOrigin + performance.now()` 使用同一时间基准。
 仅 playing 时按速度插值绘制；暂停、seek、换曲、generation 变化以新锚点为准。示例最多外推 1500 ms，不能以画面时钟决定播放完成或切歌。
 `motion.frameIntervalMs === null` 时停止 RAF，仅画静态帧。离开页面应释放引用和 GPU 资源。
-每个 runtime 仅缓存当前曲文档；沿用 800 行、每行 48 个 timing segment、整体 256 KiB 上限，不逐帧传整份歌词。
+每个 runtime 仅缓存当前曲文档；不再按行数、词数、文字长度或 256 KiB 总量截断，不逐帧传整份歌词。
 
-新版宿主还提供可选的行 `endMs`、`agentId` 和 `backgroundVocals`（每行最多 8 组），可做对唱排版和和声逐词效果；词文本保留原始空格。旧宿主会省略这些字段。
+新版宿主还提供可选的行 `endMs`、`agentId` 和 `backgroundVocals`，可做对唱排版和和声逐词效果；和声不再按每行 8 组截断，词文本保留原始空格。旧宿主会省略这些字段。
 `lyrics-view` 也可声明 `library:read` / `library:control` 以读取/切换当前歌曲喜欢状态，及 `window:control` 以切换全屏。此 presentation 中仅接受当前曲的 `library:getLiked` / `library:toggleLiked` 与 `window:toggleFullscreen`；不开放曲库枚举、编辑、队列管理或其他窗口操作。
 音量状态可包含 `fixedVolumeEnabled`、`volumeLocked` 和 `volumeLockReason`（`fixed` / `dsd` / null）。声明 `playback:control` 的界面可显式发送 `setFixedVolume` `{enabled:boolean}`；它只改变固定音量设置，不绕过 DSD 自动锁定。锁定时 `setVolume` 返回明确错误，不能假报成功。
 上述限制属于运行时消息预算，与创意工坊内容包大小无关。工坊外层内容与 ZIP 导入不再设置总字节配额；校验仍检查路径、文件清单、哈希、文件类型及各运行时解析预算。

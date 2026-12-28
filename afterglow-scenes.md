@@ -63,6 +63,6 @@ In Afterglow, open the look gallery and choose **Import and use scene ZIP**. The
 | `motion.speed`, `phase` | Oscillation speed 0–3 radians/second and phase 0–2π |
 | `motion.spin` | Rotation speed −0.5–0.5 radians/second |
 
-Limits: 12 scenes, 64 layers per scene, 256 layers and 512 paint elements per pack, 128 KiB normalized payload. Each particle counts as a paint element; its radius is capped at 0.02. IDs must be unique lowercase names starting with a letter. Geometry must be finite. Unknown fields are rejected.
+Limits: 12 scenes, 64 layers per scene, 256 layers and 512 paint elements per pack. There is no serialized payload byte quota. Each particle counts as a paint element; its radius is capped at 0.02. IDs must be unique lowercase names starting with a letter. Geometry must be finite. Unknown fields are rejected.
 
 This version is data-only: no JavaScript, shaders, CSS, URLs, fonts, raster assets, network requests, filesystem access, audio buffers or playback commands. Use palette tokens for theme-following colours. Keep opaque shapes away from the lyric area. Reduced motion, background throttling and memory-pressure quality reduction follow the existing Afterglow runtime.

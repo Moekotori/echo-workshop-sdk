@@ -1,5 +1,7 @@
 # ECHO 创意工坊 SDK
 
+当前源码已解除作品数据入口、语言包正文、歌词、文件导出、可信调用、配置方案等内容的固定大小配额；宿主与 SDK 的具体边界见[内容大小说明](./content-sizes.md)。传输分块、分页、并发及绘制预算继续保留。
+
 ### 通用宿主与流媒体接口
 
 插件和完整主题都可按需声明 `sources:direct`、`presence:control`、`bridge:control`，使用直链播放与队列，以及 Discord、Last.fm、ListenBrainz、Stage、OBS、MQTT、HQPlayer 和 Echo Link 的既有控制接口。`echo.ui.notify()` 复用宿主工坊通知。具体音源服务与目录解析由作者实现，ECHO 不选择平台。
@@ -17,7 +19,7 @@
 - `echo.library.getTracks(query)` 支持排序、多列排序、音频/文件格式、歌词、纯音乐、去重、来源、文件夹及个人标签筛选；每页最多 100 项。`getTracksByIds()` 每批最多 200 个 ID。
 - `echo.library.playlists` 提供分页目录、读取、创建、更新、增删歌曲、手动移动、删除、智能规则读取/预览/创建/更新/冻结。旧的 `getPlaylists`、`createPlaylist`、`updatePlaylist` 等方法保持可用，使用同一处理器。`getRules()` 读取智能规则；路径条件和文件夹规则需要独立的 `library:path` 授权。预览最多返回 100 首，`hasMore` 表示结果被截断；保存仍按宿主的最多 1000 首规则处理。
 - `echo.library.favorites` 提供歌曲/专辑分页、批量收藏状态、明确的 `setTrack(id, liked)` / `setAlbum(id, liked)` 和收藏歌曲的手动顺序。
-- `echo.library.tags` 提供 `list`、`getItems`、`change`（创建、改名、删除、分配）；`echo.library.listenLater` 提供 `list`、`get`、`change`（加入、移除、完成、重置）。稍后听条目包含播放位置；专辑歌曲仍通过 `getAlbumTracks()` 分页读取。
+- `echo.library.tags` 提供 `list`、`getItems`、`change`（创建、改名、删除、分配）。
 - 各域的 `onChanged(handler)` 返回取消订阅函数。通知用于失效当前页，保留旧事件 payload；请重新读取当前需要的数据，不在插件里复制整库。
 
 ```js
@@ -32,7 +34,7 @@ const stop = echo.library.playlists.onChanged(() => refreshVisiblePage());
 
 `echo.library.playQuery(query, trackId?)` 需要 `library:read` 和 `queue:control`，从头按相同条件逐页暂存到 Core 队列，全部成功后提交并播放；`trackId` 必须属于查询结果。它不会把整份结果保留在 renderer。读取失败、提交前作品卸载或曲库变化会撤销暂存，后者返回 `library-query-stale`。已提交的队列不因稍后的取消自动回滚。随机分页无法定义稳定序列，因此此方法拒绝 `sort: 'random'`；可在稳定查询之外使用现有随机播放控制。该能力要求 Core 队列可用，请先查 `getFeatureAvailability('library:playQuery')`。
 
-删除歌单单独要求 `library:playlist-delete`；个人标签和稍后听写入要求 `library:personal-write`。新增权限必须在作品清单中声明并由订阅者批准；不会自动加入旧作品。普通歌单/收藏写入继续使用 `library:control`，不写原始媒体文件。
+删除歌单单独要求 `library:playlist-delete`；个人标签写入要求 `library:personal-write`。新增权限必须在作品清单中声明并由订阅者批准；不会自动加入旧作品。普通歌单/收藏写入继续使用 `library:control`，不写原始媒体文件。
 
 CLI、浏览器和应用内预览共用有状态的曲库 fixture。智能规则预览返回样例，不能用它证明真实 SQL 规则的匹配结果；真实规则解析与数据写入仍由宿主完成。
 
@@ -44,7 +46,7 @@ CLI、浏览器和应用内预览共用有状态的曲库 fixture。智能规则
 
 [公开仓库](https://github.com/Moekotori/echo-workshop-sdk) · [最新版本](https://github.com/Moekotori/echo-workshop-sdk/releases/latest) · [私密报告安全问题](https://github.com/Moekotori/echo-workshop-sdk/security/advisories/new) · [English](./README.md)
 
-这是给作者用的便携工具箱。SDK 版本为 `1.20.0`；GitHub 发布资产和 Steam 起步包通过各自渠道发布。清单 schema `1`，插件 API `2`。本 SDK 采用 MIT 许可，本地创作需要 Node.js 20+，不发布到 npm。可下载的 `.tgz` 以 [GitHub Releases](https://github.com/Moekotori/echo-workshop-sdk/releases/latest) 实际列出的资产为准；源码改动不会自动生成发布资产。
+这是给作者用的便携工具箱。当前源码的 SDK 版本为 `1.26.0`。GitHub 发布资产和 Steam 起步包通过各自渠道发布。清单 schema `1`，插件 API `2`。本 SDK 采用 MIT 许可，本地创作需要 Node.js 20+，不发布到 npm。可下载的 `.tgz` 以 [GitHub Releases](https://github.com/Moekotori/echo-workshop-sdk/releases/latest) 实际列出的资产为准。
 
 | 能力 | 最低 ECHO 版本 |
 | --- | --- |
@@ -84,6 +86,82 @@ Afterglow 用户场景包见[场景包格式与导入](./afterglow-scenes.md)，
 插件 API 2 是稳定兼容基线。展示功能前先调用 `echo.host.getFeatureAvailability(actionOrCapability)`，或读取 `echo.host.getCapabilities()`；根据 `unsupported-platform`、`not-entitled`、`capability-not-approved`、`audio-core-unavailable`、`current-mode-incompatible` 等原因渐进降级，不要靠调用未声明 API 或反复捕获异常来猜。实验接口必须明确标为 experimental，不属于 API 2 的跨版本保证。
 
 沙箱面板现在也可以做成响应式、跟随 ECHO 主题的应用级工具，而不需要获得父页面 DOM。用 `echo.ui.getContext()` 和 `echo.ui.onContextChanged()` 读取宿主语言、文字方向、面板尺寸、减少动效偏好、明暗模式和有界语义主题 token。可见面板可以通过 `echo.ui.setPanelPresentation()` 动态设置宿主外壳的标题、徽标、未保存标记、注意状态，以及 `compact` / `comfortable` / `wide` / `full` / `immersive` 五档尺寸；工作完成后可调用 `echo.ui.closePanel()`。后台 runtime 可以调用 `echo.ui.openPanel(panelId?)`，让 `playerBarActions` 或插件坞命令打开已声明的面板；不传 id 时由宿主在多个可见面板之间选择。`immersive` 会铺满整个 ECHO 窗口内容区（覆盖播放栏），并且不渲染任何宿主外壳，因此面板必须自行通过 `echo.ui.closePanel()` 提供退出方式（宿主的 `Ctrl+Shift+Esc` 紧急退出始终可用）；比引入该尺寸更旧的宿主会以 `invalid-payload` 拒绝，插件应回退到 `full`。后台 runtime 不能修改面板外壳，其余尺寸下宿主关闭按钮也始终保留。
+
+宿主 UI 上下文可附带 `mvViewActive`：MV 页面（含 MV 歌词背景）实际活动时为 `true`，退出或隐藏时为 `false`，与面板 `visible` 无关。后台 runtime 通过同一 `onContextChanged()` 即时接收变化，可取消非必要的视频匹配、发布和读取；不改变音频播放。旧宿主未提供该字段时，不应把缺失值误判成页面退出。
+
+## 桌面小组件与歌词组件
+
+插件或主题运行时声明 `widgets:control` 后，可用
+`echo.companion.desktopWidgets.getState()` 读取配置，用 `updateSettings(patch)`
+配置 23 种原生桌面小组件、封面 Dock、启动器和玻璃效果。先调用
+`echo.host.getFeatureAvailability('widgets:control')` 检查 Windows 和 ECHO Pro 状态。
+[组件目录](./contracts/desktop-widgets.json) 列出了每种组件可用的尺寸。传入
+`sizes` 或 `positions` 会替换对应整张映射，省略某种组件可关闭它或恢复自动摆放。
+
+声明式歌词作品可使用[八种原生小组件槽位](./lyrics-authoring.md#歌词小组件)。
+新版历史查询支持分类、来源、排序和逐次播放记录，翻页可复用第一页的 `snapshot`。
+`echo.home.getStats({ statsMode: 'artistRanking' })` 返回最多 50 位艺术家的排行。
+这些新增能力需要包含 26.11.10 宿主支持的版本。
+
+## 在主页和歌词页嵌入自定义小组件
+
+```sh
+echo-workshop-sdk add . --widget stats --surface home --title "Listening stats"
+```
+
+将 `--surface` 改为 `lyrics` 可生成歌词页组件。宿主在对应页面提供打开入口，一次挂载一个面板，离开页面会卸载。内容使用插件原有的 HTML、CSS 和沙箱 SDK，权限由作品 manifest 声明。
+
+`echo.library.getAlbum`、`getAlbumForTrack`、`getArtist` 和 `getGenre` 返回精选详情。
+`getAlbumFocusFacets({ search, page, pageSize })` 可分页查询宿主推荐的曲风筛选项，完整曲风目录可用 `getGenres`。
+`getAlbums({ albumFocus: { criteria, listening } })` 使用原生专辑聚焦。
+例如 `criteria: [{ field: 'rating', value: 5 }]` 筛选五分专辑。
+
+通过 `echo.audio.dsp.listModules()` 检查 `multiband` 和 `deesser` 是否可用。
+`setModule('multiband', { bands })` 的三个频段按低、中、高顺序传入完整设置。
+读写沿用原有 DSP 授权，写入由 Audio Core 校验并应用。
+
+## 创作独立桌面挂件
+
+```sh
+echo-workshop-sdk add . --widget transport --surface desktop --title "Desktop transport"
+```
+
+命令生成 `desktop-widget` HTML 面板，并添加 `window:desktop-widget` 权限。
+在包含 26.11.10 宿主支持的 Windows ECHO Pro 中开启桌面小组件，启用插件后，
+从创意工坊插件菜单选择该面板。宿主一次显示一个自定义挂件，关闭挂件、禁用插件
+或更换其安装版本时会卸载沙箱。
+
+`echo.ui.getContext()` 提供挂件尺寸和主题。获得 `playback:read` 后，可用
+`echo.playback.getStatus()`、`getRate()` 和 `onStatus()` 读取播放状态。
+`playback:control` 开放播放、暂停、上一首、下一首、进度、音量、随机和循环控制。
+有 `sleep-timer:control` 的挂件可通过 `echo.sleepTimer` 启动、取消和订阅共用的睡眠定时器。
+其他接口先用 `echo.host.getFeatureAvailability()` 查询在桌面面板是否可用。
+
+## 编辑 DSP 图与创作桌面壁纸
+
+`echo.audio.dsp.getGraph()` 读取机架配置，需要 `audio:dsp-read`。
+`applyGraph(graph)` 还需要 `audio:dsp-graph-write` 和 ECHO Pro。
+
+```js
+const graph = await echo.audio.dsp.getGraph();
+const applied = await echo.audio.dsp.applyGraph({
+  ...graph,
+  procedural: { ...graph.procedural, enabled: false },
+});
+```
+
+`sequence` 按处理顺序列出每个内置模块和滤波实例一次。可编辑参数 EQ、耳机校正、
+声道处理、交馈、卷积和音效实例，卷积使用宿主导入后的 `bankId`。
+如果用户或其他插件已经修改机架，写入会返回 `dsp-graph-conflict`。
+重新读取图后，以最新版本为基准合并要改的字段。
+
+```sh
+echo-workshop-sdk add . --desktop-wall desktop --title "Listening Wall"
+```
+
+此命令生成壁纸 HTML、CSS、JS、启动面板以及 `window:desktop-wall` 声明。
+在支持桌面壁纸的 Windows ECHO 中，用户可从生成的面板开启或关闭。壁纸运行在独立沙箱。
+新增接口需要含 26.11.10 宿主支持的 ECHO 版本。
 
 ## 最快上手
 
@@ -157,9 +235,31 @@ node .echo-sdk/bin/echo-workshop-sdk.mjs add . --track-action inspect --command-
 
 从 `26.10.18` 起，带 `parameters` 或 `confirm` 的命令也可以挂到歌曲右键、主菜单／快捷键和播放栏按钮上；SDK `add --track-action`、`--menu-action`、`--player-action` 不再拒绝这些命令，并自动提升最低宿主版本。点击后统一显示宿主表单；取消不会调用作者代码。歌曲命令有参数时，handler 接收 `(values, selection)`；只有确认时仍接收原来的 `selection`。单选传一首歌曲，多选传歌曲数组；路径仍须显式声明 `library:path`。未驻留的运行时按需启动，注册完成后再继续。自动计算列和后台自动化仍只接受无交互命令。
 
-插件、完整 shell、歌词界面和歌词背景声明 `extensions:read`、`extensions:launch` 后，可以使用 `echo.extensions.list({ page: 1, pageSize: 40, search, kind })` 读取当前已启用且可见的命令／独立页面，再用 `echo.extensions.launch(item.key)` 启动。查询按页返回显示信息和命令就绪、参数／确认状态，不返回路径、设置值或入口 URL。需要此接口的宿主版本为 `26.10.18`；插件用 `add . --permission extensions:read` 等命令会自动提升最低版本。
+插件、完整 shell、歌词界面和歌词背景可声明 `extensions:read`、`extensions:launch`，发现并打开已启用且可见的贡献项。`echo.extensions.list()` 默认列出命令和独立页面。`list({ scope: 'all', page: 1, pageSize: 40 })` 还会列出面板、挂件、设置、Agent、提供器、主题预设、菜单入口和列表列。可按 `kind`、`pluginId` 和搜索词筛选。目录返回展示信息、就绪状态和 `launchable`，仅通过宿主入口提供可直接打开的项。桌面挂件由用户在工坊菜单中打开。
 
 启动时宿主重新检查当前插件和入口；未常驻的命令通过原有生命周期启动。参数与确认表单仍由宿主显示，调用者不能提供参数绕过它们。`launch()` 返回表示宿主接受启动，不代表用户已经确认或业务完成，也不返回其他插件的执行结果。打开独立页面时，完整 shell 会退出到该页面。用 `echo.extensions.onChanged()` 接收仅含 `revision` 的目录变化通知，再重新查询所需页，并在 `echo.ui.onDispose()` 中解除订阅。官方预览使用固定功能样例，启动不会调用真实插件。
+
+#### 在插件之间调用公开命令
+
+提供方在自己的项目执行 `echo-workshop-sdk add . --command summarize --exported`，
+然后在生成的命令处理函数中接收并返回 JSON。调用方执行
+`echo-workshop-sdk add . --import-command author.tools/summarize`，其中
+`author.tools` 是提供方插件 ID。两件本地导入的作品可直接联调。调用已发布的 Steam 作品时，
+还需在调用方声明依赖，例如 `echo-workshop-sdk add . --dependency 123456789 --range '^1.0.0'`。
+
+```js
+const page = await echo.extensions.list({ pluginId: 'author.tools', exported: true });
+const target = page.items.find(item => item.id === 'summarize');
+if (target?.invokeKey) {
+  const summary = await echo.extensions.invoke(target.invokeKey, { text: 'Evening playlist' });
+  console.log(summary);
+}
+```
+
+提供方须显式导出命令，调用方须获批 `extensions:invoke` 并声明准确的导入名。
+宿主按需启动休眠的目标运行时，输入和输出分别限 32 KiB，最多等待 15 秒。
+需要宿主参数表单或确认的命令继续走 `launch()`。目标更新后重新查询目录获取当前 `invokeKey`。
+完整目录和跨插件调用需要包含 26.11.10 宿主实现的 ECHO 构建。
 
 按 `theme.json` 的 `runtime.capabilities` 声明所需能力；`storage` 对应 `echo.storage`，仍使用主题独立的存储空间。通过 `echo.host.getFeatureAvailability()` 查询当前上下文的能力；插件贡献注册、网络 provider 和完整系统权限没有因此开放给主题。旧 runtime 消息协议继续兼容。
 
@@ -353,3 +453,7 @@ await echo.navigation.open('plugin:echo.my-tools:dashboard');
 ## 提供器工作流与宿主状态订阅
 
 歌词、元数据和封面现使用一致的提供器发现、候选搜索、预览、应用、拒绝与取消流程。DSP、首页、Presence、Bridge 和媒体会话提供按权限过滤的变更订阅，旧 API 保留兼容。权限、容量限制和订阅释放见 [提供器工作流](provider-workflows.md)。
+
+可配置音频数值分析见 [音频分析接口](audio-analysis.md)，通过 `echo.audio.getAnalysisCapabilities()` 查询当前参数与限制。
+
+音源提供器可实现可选的 `resolveMany({ providerTrackIds })`，每批1–50项，按输入顺序返回等长直链音源数组；省略时SDK依次调用 `resolve`。宿主在整张歌单播放时逐页读取50项并通过Core磁盘暂存，准备成功后原子替换，随机从完整成员中选择。插件应返回可延迟解析的合法直链引用，避免批量预取音频；界面仍只读取当前页。
