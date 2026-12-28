@@ -1,5 +1,7 @@
 # ECHO 创意工坊 SDK
 
+在 ECHO GPUI 中显示的 API 2 原生面板可在 `contributes.panels[]` 内设置 `sidebarIconPath`。按 24 × 24 坐标传入最多 1024 字节的 SVG 路径数据。原版 ECHO 继续使用 `icon`。详见[原生面板示例](https://github.com/Moekotori/echo-gpui-workshop-sdk/blob/v1.42.0/original/README.md)。
+
 当前源码已解除作品数据入口、语言包正文、歌词、文件导出、可信调用、配置方案等内容的固定大小配额；宿主与 SDK 的具体边界见[内容大小说明](./content-sizes.md)。传输分块、分页、并发及绘制预算继续保留。
 
 ### 通用宿主与流媒体接口

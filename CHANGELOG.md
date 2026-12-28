@@ -1,5 +1,10 @@
 # ECHO Workshop SDK changelog
 
+## 1.26.1 — 2026-12-28
+
+- Updated the bundled Classical Chinese locale manifest to match the distributed locale.json file.
+- Documented the optional sidebarIconPath extension for API 2 panels displayed by ECHO GPUI. The original desktop icon behavior is unchanged.
+
 ## 1.26.0 — 2026-11-10
 
 - Opened the installed plug-in contribution catalog to panels, widgets, agents, settings, providers, themes, menus and columns. Use `extensions.list({ scope: 'all' })` and filter by kind. The default scope remains commands and native pages.

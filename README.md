@@ -1,5 +1,7 @@
 # ECHO Workshop SDK
 
+For API 2 panels displayed by ECHO GPUI, set `sidebarIconPath` in `contributes.panels[]`. Use up to 1024 bytes of SVG path data with a 24 × 24 viewBox. Keep `icon` for the original ECHO host. See the [native panel example](https://github.com/Moekotori/echo-gpui-workshop-sdk/blob/v1.42.0/original/README.md).
+
 Declarative CSS contributions in the native lyrics style picker: [lyrics CSS styles](./lyrics-css-styles.md).
 
 Optional native file storage: `echo.storage.files` mirrors ordinary JSON values, `.records` and `.cache` under `fs:plugin`. Its `.locations.get()` shows owner data/cache locations; `.locations.choose('data'|'cache', 'move'|'use')` opens the native directory picker. Moving verifies an exclusive copy and retains the source; using an existing file requires a fresh runtime session. Ordinary credential keys still use secure storage. This is a plug-in-only opt-in, and existing storage APIs keep their current backend. Author previews simulate values/records/cache and cancel native directory selection. See [the host foundation](../ECHO_STEAM_WORKSHOP_FOUNDATION.md).

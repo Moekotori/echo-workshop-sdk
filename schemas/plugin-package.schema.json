@@ -274,6 +274,7 @@
         "purpose": { "enum": ["mv-settings"] },
         "placement": { "enum": ["main", "utility", "drawer", "sidebar", "home", "playlists", "lyrics", "home-widget", "lyrics-widget", "desktop-widget", "queue", "track-detail", "player", "page"] },
         "group": { "enum": ["library", "sources", "playback", "plugins"] },
+        "sidebarIconPath": {"type": "string", "description": "Optional ECHO GPUI sidebar SVG path data in a 24 x 24 viewBox. The original host uses icon.", "maxLength": 1024, "pattern": "^\\s*[Mm][MmZzLlHhVvCcSsQqTtAaEe0-9,.+\\s-]*$"},
         "icon": { "$ref": "#/$defs/contributionIcon" }
       }
     },

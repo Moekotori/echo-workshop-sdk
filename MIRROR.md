@@ -2,9 +2,9 @@
 
 This repository is the standalone public mirror of the ECHO Workshop SDK.
 
-- **SDK package version**: `1.26.0`
+- **SDK package version**: `1.26.1`
 - **Source of truth**: the `docs/workshop-sdk/` folder inside the private
-  ECHO application repository (exported from commit `f2faf56d1e446e45d38631ad931a7de8b3fc6d96`).
+  ECHO application repository (exported from commit `f497dca1239d0c991c3ac27c09a06ace63610845`).
 - **How it is synced**: maintainers run `npm run workshop:sdk:export-mirror`
   in the private repository and push the result here. Normal re-exports append
   commits and do not rewrite tagged history; use release tags and this file as
